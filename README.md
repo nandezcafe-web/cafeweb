@@ -162,7 +162,7 @@ Cada `git push` vuelve a desplegar **los dos proyectos**, porque leen el mismo r
 En `prototipo/js/core.js`:
 - `CONFIG.whatsapp` — número que recibe los pedidos, formato `573001234567`.
 - `CONFIG.envio` — costo, umbral de envío gratis, días y transportadora (ver `docs/08_envios.md`).
-- `CONFIG.pagos` — `mercadoPago: "/api/checkout"` para Checkout Pro, o links de pago en `porProducto` y `suscripcion`. El token va en Vercel como `MP_ACCESS_TOKEN`, nunca en el repositorio (ver `docs/06_pagos_y_suscripciones.md`).
+- `CONFIG.pagos` — `pasarela: "wompi"` y la llave pública en `wompi.llavePublica`. Los secretos (`WOMPI_INTEGRIDAD`, `WOMPI_EVENTOS`) van en Vercel, nunca en el repositorio (ver `docs/13_activar_pagos.md`). Sin llave pública, el carrito ofrece transferencia o Nequi. Mercado Pago queda de respaldo.
 - `S.fincas` y `S.productos` — las fincas aliadas y el café de cada una.
 - `S.entradas` — las entradas del diario.
 - `CONFIG.marca` y `CONFIG.lugar`.

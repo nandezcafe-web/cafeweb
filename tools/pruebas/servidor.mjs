@@ -175,16 +175,17 @@ http.createServer(async (req, res) => {
         /* el widget de Wompi de verdad, en sandbox. Al cerrarlo, la página le pasa a este
            servidor el id de la transacción para que confirme el estado con Wompi. */
         txt = txt.replace(/pasarela: "[^"]*"/, 'pasarela: "wompi"')
-          .replace('wompi: { llavePublica: "", widget: "https://checkout.wompi.co/widget.js" }',
+          .replace(/wompi: \{ llavePublica: "[^"]*", widget: "[^"]*" \}/,
             'wompi: { llavePublica: "' + LLAVES.WOMPI_LLAVE_PUBLICA + '", widget: "https://checkout.wompi.co/widget.js" }') +
           '\nwindow.addEventListener("load", function () { var o = window.resultadoPago; window.resultadoPago = function (tr) {' +
           ' if (tr && tr.id) fetch("/wompi-real/aviso?id=" + encodeURIComponent(tr.id)).then(function (r) { return r.json(); })' +
           '.then(function (r) { document.body.setAttribute("data-aviso", JSON.stringify(r)); }); return o.apply(this, arguments); }; });\n';
         if (!txt.includes(LLAVES.WOMPI_LLAVE_PUBLICA) || !txt.includes('pasarela: "wompi"')) throw new Error("no se pudo preparar core.js con Wompi real");
       } else {
-        txt = txt.replace('wompi: { llavePublica: "", widget: "https://checkout.wompi.co/widget.js" }', 'wompi: { llavePublica: "pub_test_PRUEBA", widget: "/widget-prueba.js" }');
+        txt = txt.replace(/wompi: \{ llavePublica: "[^"]*", widget: "[^"]*" \}/, 'wompi: { llavePublica: "pub_test_PRUEBA", widget: "/widget-prueba.js" }');
         if (!txt.includes("pub_test_PRUEBA")) throw new Error("no se pudo preparar core.js para la tienda de prueba");
       }
+      if (/pub_prod_\w{10}/.test(txt)) throw new Error("la tienda de prueba quedó con la llave de producción");
       if (!txt.includes('"/hoja-prueba"') || !txt.includes('"/mp-sdk-prueba.js"'))
         throw new Error("no se pudo preparar core.js para la tienda de prueba");
       cuerpo = txt;

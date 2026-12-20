@@ -61,6 +61,11 @@ if (EN_VIVO) {
   } else {
     /* sin comprador: si el secreto está, responde 400 por el nombre y no escribe nada */
     const p = await post(sitio + "/api/pago", {});
+    /* ¿los secretos de Vercel son de producción? Con una llave pública del otro ambiente el
+       servidor responde "llaves-cruzadas" antes de mirar nada más. */
+    const cruce = await post(sitio + "/api/pago", { llavePublica: ambiente === "pruebas" ? "pub_test_" : "pub_prod_" });
+    if (p.codigo === 400) revisar(cruce.j.error !== "llaves-cruzadas", `WOMPI_INTEGRIDAD en Vercel es de ${ambiente || "producción"}`,
+      `WOMPI_INTEGRIDAD en Vercel es del otro ambiente: poner la de ${ambiente || "producción"} (y también WOMPI_EVENTOS) y volver a desplegar`);
     revisar(p.codigo === 400, "Vercel tiene WOMPI_INTEGRIDAD", p.codigo === 503 ? "Agregar WOMPI_INTEGRIDAD en Vercel → Settings → Environment Variables y volver a desplegar"
       : `La página no respondió como se esperaba (${p.codigo} ${p.j.error || ""}): ¿ya está desplegada esta versión?`);
     /* aviso sin firma: si el secreto está, responde 401 y no mueve nada */

@@ -44,8 +44,19 @@ function fotoProducto(p, { sizes = "(min-width:900px) 360px, 70vw", clase = "pro
   const base = `/img/productos/${p.id.toLowerCase()}`;
   return `<img class="${clase}" src="${foto(`${base}.${ext}`)}" srcset="${foto(`${base}@0.5x.${ext}`)} 400w, ${foto(`${base}.${ext}`)} 800w"
     sizes="${sizes}" width="800" height="1120" alt="${esc(UI.lang === "en" ? `Bag of ${tx(p.nombre)}` : `Bolsa de ${tx(p.nombre)}`)}"
-    ${prioridad ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
+    ${prioridad ? 'fetchpriority="high"' : ""} decoding="async">`;
 }
+
+/* Una foto que falla (señal floja, una descarga cortada) se pide una vez más antes
+   de quedar en blanco: la bolsa es lo que se vende. Las fotos de los productos no
+   llevan loading="lazy": son pocas y livianas, y con él algunas no llegaban a pedirse. */
+document.addEventListener("error", (e) => {
+  const i = e.target;
+  if (!(i instanceof HTMLImageElement) || i.dataset.reintento || !/\/img\//.test(i.src)) return;
+  i.dataset.reintento = "1";
+  const url = i.src;
+  setTimeout(() => { i.removeAttribute("srcset"); i.src = url + (url.includes("?") ? "&" : "?") + "r=1"; }, 1200);
+}, true);
 
 /* El sello de la preventa: cuántas bolsas del cupo quedan, para que se vea que son 90 y se acaban. */
 function selloPreventa(p, v = principal(p)) {
@@ -309,9 +320,9 @@ function viewTienda() {
       <a class="g-puerta reveal" style="--pc:${p.color || "#2F5A3C"};--i:3" href="${ruta("cafes")}" data-act="go" data-to="cafes">
         <span class="g-puerta-art">${fotoProducto(p, { clase: "g-prod-foto", sizes: "(min-width:900px) 520px, 90vw" })}</span>
         <span class="g-puerta-txt"><small>01 · ${n} ${en ? "coffees" : "cafés"}${ya < n ? ` · ${ya} ${en ? "on sale" : "a la venta"}` : ""}</small>
-          <b>${t("nav_cafes_esp")}</b><i>${en ? "Two single farm, whole bean, and a ground blend." : "Dos de una sola finca, en grano, y un blend molido."}</i></span></a>
+          <b>${t("nav_cafes_esp")}</b><i>${en ? "Two single farm, whole bean or ground, and a blend." : "Dos de una sola finca, en grano o molidos, y un blend."}</i></span></a>
       <a class="g-puerta oscura reveal" style="--i:4" href="${ruta("accesorios")}" data-act="go" data-to="accesorios">
-        <span class="g-puerta-art"><img class="g-prod-foto" src="${foto("/img/productos/m-gor.jpg")}" width="640" height="640" alt="" loading="lazy" decoding="async"><span class="g-acc-pronto">${t("proximamente")}</span><span class="g-pronto">Nandez Coffee Gang<i>${t("proximamente")}</i></span></span>
+        <span class="g-puerta-art"><img class="g-prod-foto" src="${foto("/img/productos/m-gor.jpg")}" width="640" height="640" alt="" decoding="async"><span class="g-acc-pronto">${t("proximamente")}</span><span class="g-pronto">Nandez Coffee Gang<i>${t("proximamente")}</i></span></span>
         <span class="g-puerta-txt"><small>02 · ${accesoriosVisibles().length} ${en ? "pieces" : "piezas"} · ${t("proximamente").toLowerCase()}</small>
           <b>${t("nav_accesorios")}</b><i>${conPreparar()
             ? (en ? "Dripper, grinder, kettle, and things to wear." : "Gotero, molino, tetera, y algo para ponerse.")
@@ -324,7 +335,7 @@ function accesorioCard(a, i = 0) {
      nítida no se publica) y el nombre baja al texto de la tarjeta. */
   return `<article class="g-acc reveal${a.foto ? " con-foto" : ""}" style="--pc:${a.color};--i:${i}">
     <div class="g-acc-art" data-act="espera" data-id="${a.id}" role="button" tabindex="0" aria-label="${esc(`${tx(a.nombre)} · ${t("proximamente")} · ${t("avisame")}`)}">
-      ${a.foto ? `<img class="g-acc-foto" src="${foto(a.foto)}" width="640" height="640" alt="" loading="lazy" decoding="async"><span class="g-acc-pronto">${t("proximamente")}</span>`
+      ${a.foto ? `<img class="g-acc-foto" src="${foto(a.foto)}" width="640" height="640" alt="" decoding="async"><span class="g-acc-pronto">${t("proximamente")}</span>`
         : `<span class="g-acc-n">${String(i + 1).padStart(2, "0")}</span><b>${esc(tx(a.nombre))}</b>`}</div>
     <div class="g-acc-body">
       ${a.foto ? `<h3>${esc(tx(a.nombre))}</h3>` : ""}
@@ -361,8 +372,8 @@ function viewCafes() {
       <div><p class="eyebrow reveal">${t("nav_tienda")} · ${t("nav_cafes_esp")}</p>
         <h1 class="reveal" style="--i:1">${en ? "Three coffees, <em>medium roast</em>" : "Tres cafés, <em>tostión media</em>"}</h1>
         <p class="reveal" style="--i:2">${en
-          ? "Two from a single farm, whole bean, and a blend of the two, ground. All from Norte de Santander."
-          : "Dos de una sola finca, en grano, y un blend de los dos, molido. Todos de Norte de Santander."}</p></div>
+          ? "Two from a single farm, whole bean or ground, and a blend of the two, already ground. All from Norte de Santander."
+          : "Dos de una sola finca, en grano o molidos, y un blend de los dos, ya molido. Todos de Norte de Santander."}</p></div>
     </div>
     <div class="dos">${S.productos.map((p, i) => cafeCard(p, i)).join("")}${visible("subasta") ? subastaCard(S.productos.length) : ""}</div>
     ${losTresHTML(en)}
@@ -370,16 +381,16 @@ function viewCafes() {
 }
 
 /* ---------- este café, en palabras ----------
-   Lo que la ficha dice en tablas, dicho corrido: de dónde viene, quién lo cultiva
-   y qué encontró el catador. Sale de `descripcion`; sin ella, no hay bloque. */
-function bloqueDescripcion(p, en) {
+   A qué sabe, de dónde viene y quién lo cultiva. Va justo debajo del nombre: es lo
+   primero que se lee. Sale de `descripcion`; un café que no la tenga lleva la línea
+   corta con el municipio y la altura. */
+function descripcionCafe(p, f, en) {
   const d = p.descripcion && tx(p.descripcion);
-  if (!d || !d.length) return "";
-  return `<section class="prod-dice reveal" style="--i:2">
-      <div class="section-head"><p class="eyebrow">${en ? "This coffee" : "Este café"}</p>
-        <h2>${en ? "What you are <em>taking home</em>" : "Lo que te <em>estás llevando</em>"}</h2></div>
-      <div class="dice">${d.map((x) => `<p>${esc(x)}</p>`).join("")}</div>
-    </section>`;
+  if (d && d.length) return `<div class="prod-dice">${d.map((x) => `<p>${esc(x)}</p>`).join("")}</div>`;
+  return `<p class="lede">${esc(historiaPublica(f) || (f.municipio
+    ? (en ? `${esMolido(p) ? "Ground" : "Whole bean"} coffee from ${f.municipio}, Norte de Santander${p.altitud ? `, grown at ${msnm(p.altitud)}` : ""}.`
+          : `Café ${esMolido(p) ? "molido" : "en grano"} de ${f.municipio}, Norte de Santander${p.altitud ? `, cultivado a ${msnm(p.altitud)}` : ""}.`)
+    : (en ? "Coffee from Norte de Santander." : "Café de Norte de Santander.")))}</p>`;
 }
 
 /* La proporción de la receta, en la medida con que se cuenta: gramos por cada
@@ -489,7 +500,11 @@ function viewCafe() {
   const R = p.receta;
   const mol = muelePide(p);
   const enGrano = !mol && tx(saleDe(p, v)) === tx({ es: "En grano", en: "Whole bean" });
-  const sinMolino = enGrano
+  /* Si el café tiene el botón Molido justo arriba, se señala ese botón: mandar a
+     escribir por algo que se resuelve con un toque era perder la venta. */
+  const sinMolino = enGrano && p.muele
+    ? ` ${en ? "No grinder? Pick <b>Ground</b>." : "¿No tienes molino? Escoge <b>Molido</b>."}`
+    : enGrano
     ? ` <a class="enlace" href="${esc(contactoURL(en ? `Hi, I want the ${tx(p.nombre)} but I have no grinder.` : `Hola, quiero el ${tx(p.nombre)} pero no tengo molino.`, tx(p.nombre)))}" target="_blank" rel="noopener">${en ? "No grinder? Write to us." : "¿No tienes molino? Escríbenos."}</a>`
     : "";
   /* Una molienda que sirva para los métodos de siempre. No se promete cuál: todavía
@@ -539,10 +554,7 @@ function viewCafe() {
     <div class="prod-buy reveal">
       <p class="eyebrow">${esc([conocido(f.productor) && tr(f.productor), conocido(f.finca) && tr(f.finca), f.municipio && !String(f.finca || "").includes(f.municipio) && f.municipio].filter(Boolean).join(" · ") || t("nav_cafes_esp"))}</p>
       <h1>${esc(tx(p.nombre))}</h1>
-      <p class="lede">${esc(historiaPublica(f) || (f.municipio
-        ? (en ? `${esMolido(p) ? "Ground" : "Whole bean"} coffee from ${f.municipio}, Norte de Santander${p.altitud ? `, grown at ${msnm(p.altitud)}` : ""}${f.mezcla ? `. Varieties: ${tr(p.variedad)}` : ""}.`
-              : `Café ${esMolido(p) ? "molido" : "en grano"} de ${f.municipio}, Norte de Santander${p.altitud ? `, cultivado a ${msnm(p.altitud)}` : ""}${f.mezcla ? `. Variedades: ${tr(p.variedad)}` : ""}.`)
-        : (en ? "Whole bean coffee from Norte de Santander." : "Café en grano de Norte de Santander.")))}</p>
+      ${descripcionCafe(p, f, en)}
       ${compra}
     </div>
 
@@ -555,8 +567,6 @@ function viewCafe() {
       <ul class="notas-chips">${tx(p.notas).map((n) => `<li>${esc(n)}</li>`).join("")}</ul>
     </div>
     </div>
-
-    ${bloqueDescripcion(p, en)}
 
     ${bloqueTaza(p, en)}
 

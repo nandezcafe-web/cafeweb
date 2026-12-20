@@ -2529,13 +2529,10 @@ html.js .tz:not(.in) .tz-at{opacity:0}
 .g-puerta.oscura .g-acc-pronto{z-index:2;font-size:clamp(1.7rem,3.6vw,3rem)}
 @media (hover:hover) and (pointer:fine){.g-puerta.oscura:hover .g-prod-foto{transform:scale(1.04)}}
 
-/* Este café, en palabras: dos párrafos lado a lado para que no alarguen la página. */
-.prod-dice{margin-top:clamp(40px,6vw,72px)}
-.prod-dice .section-head h2{font-size:clamp(1.5rem,3vw,2.3rem)}
-.dice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 40px;margin-top:18px;padding-top:18px;border-top:1px solid var(--ink)}
-.dice p{margin:0;font-size:1.02rem;line-height:1.6;color:var(--ink-2)}
-.dice p:first-child{font-size:1.12rem;color:var(--ink)}
-@media (max-width:760px){.dice{grid-template-columns:1fr;gap:14px}}
+/* Este café, en palabras: justo debajo del nombre; primero a qué sabe, después de dónde viene. */
+.prod-dice{display:grid;gap:12px;max-width:54ch;margin:20px 0 26px}
+.prod-dice p{margin:0;font-size:1.02rem;line-height:1.6;color:var(--ink-2)}
+.prod-dice p:first-child{font-size:1.16rem;line-height:1.5;color:var(--ink)}
 
 /* En grano o molido: dos botones, el escogido en tinta llena. */
 .muele{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
@@ -2686,12 +2683,15 @@ const CONFIG = {
     /* La pasarela que cobra DENTRO de la página. Se prende sola apenas haya llave
        pública (pub_test_… para probar, pub_prod_… para vender). Los secretos NO van
        aquí: van en Vercel. Pasos completos en docs/13_activar_pagos.md. */
-    pasarela: "mercadopago",   // "mercadopago" (ya) o "wompi" (cuando haya cuenta y llave)
-    wompi: { llavePublica: "", widget: "https://checkout.wompi.co/widget.js" },
+    pasarela: "wompi",   // "wompi" (desde el 20 de diciembre de 2026) o "mercadopago" (la de antes, de respaldo)
+    /* Sin llave pública no hay pago en línea: el pedido llega a la hoja y se paga por
+       transferencia o Nequi. La llave y los dos secretos de Vercel deben ser del mismo
+       ambiente (todos de pruebas o todos de producción), o el servidor rechaza el cobro. */
+    wompi: { llavePublica: "pub_prod_SvC46Pap1IwDRn194MtovsYqGxGRRZmT", widget: "https://checkout.wompi.co/widget.js" },
     /* Con pasarela: "mercadopago" el cobro lo crea api/checkout.js con el total del servidor
-       (necesita MP_ACCESS_TOKEN y NANDEZ_CLAVE en Vercel). Este link personal ya no se usa
-       salvo que la pasarela quede en otro valor: abre Mercado Pago y el cliente escribe el monto. */
-    mercadoPago: "https://link.mercadopago.com.co/nandezcoffee",
+       (necesita MP_ACCESS_TOKEN y NANDEZ_CLAVE en Vercel). Este era el link personal
+       (link.mercadopago.com.co/nandezcoffee): vacío, Mercado Pago no se ofrece en el carrito. */
+    mercadoPago: "",
     /* La tarjeta DENTRO de la página (Checkout Bricks de Mercado Pago): los campos los
        pone Mercado Pago y la tarjeta nunca pasa por nuestros servidores. Se prende sola
        con la llave pública (APP_USR-… para vender, TEST-… para probar); el cobro lo hace
@@ -2702,8 +2702,9 @@ const CONFIG = {
     /* Cómo se paga mientras no haya pago en línea. POR CONFIRMAR con la cuenta real. */
     manual: { es: "transferencia bancaria o Nequi", en: "bank transfer or Nequi" },
     /* Lo que se queda la pasarela de cada cobro: su porcentaje y el IVA de esa
-       comisión. No es un costo del café, pero sale del mismo precio. */
-    comision: { pct: 3.49, iva: 19 },
+       comisión. No es un costo del café, pero sale del mismo precio. Wompi cobra
+       2,65 % + $700: en un pedido típico de $52.000 eso es el 4 %. */
+    comision: { pct: 4, iva: 19 },
   },
   /* IVA del café tostado: tarifa del 5 % (E.T. art. 468-1); el café verde sin tostar
      está excluido. El precio que se muestra YA lo incluye, como el precio al
@@ -2891,11 +2892,12 @@ function seed() {
         /* Por ahora solo la bolsa de 250 g. El kilo se cotiza según la cantidad,
            y eso vive en el plan Barista de la suscripción. */
         variantes: [
-          { g: 250, precio: 40000, label: { es: "Bolsa", en: "Bag" }, nota: { es: "unas 16 tazas", en: "about 16 cups" }, stock: 0, principal: true },
+          { g: 250, precio: 40000, label: { es: "Bolsa", en: "Bag" }, nota: { es: "unas 16 tazas", en: "about 16 cups" }, stock: 100, principal: true },
         ],
-        /* stock 0 a propósito: hasta el 20 de noviembre los tres van en preventa y
-           sus 90 bolsas son el cupo (CONFIG.preventa.cupo), que cuenta la hoja. */
-        presentacion: 250, precio: 40000, stock: 0 },
+        /* stock: el inventario de arranque (20 de diciembre de 2026: 100 Castillo, 100 Cenicafé 1
+           y 80 Blend). Con el primer pedido de cada café la hoja Stock toma la cuenta, y desde ahí
+           se corrige en el panel, pestaña Stock: cambiarlo aquí ya no mueve nada. */
+        presentacion: 250, precio: 40000, stock: 100 },
 
       /* Castillo y El Paraíso van EN GRANO, cada uno de su finca. El tercero es un blend de
          los dos, MOLIDO en molienda fina. Los tres llevan tostión media. El Paraíso y el blend
@@ -2929,9 +2931,9 @@ function seed() {
         pago: null,
         receta: { metodo: "V60", dosis: "15 g", agua: "250 ml", temp: "93 °C", tiempo: "2:45", molienda: { es: "Media fina", en: "Medium fine" } },
         variantes: [
-          { g: 250, precio: 40000, label: { es: "Bolsa", en: "Bag" }, nota: { es: "unas 16 tazas", en: "about 16 cups" }, stock: 0, principal: true },
+          { g: 250, precio: 40000, label: { es: "Bolsa", en: "Bag" }, nota: { es: "unas 16 tazas", en: "about 16 cups" }, stock: 100, principal: true },
         ],
-        presentacion: 250, precio: 40000, stock: 0 },
+        presentacion: 250, precio: 40000, stock: 100 },
 
       /* El blend no tiene una finca sino dos: `mezcla` dice cuáles (fincaDe las junta). */
       { id: "P-BLE", fincaId: null, mezcla: ["F-03", "F-02"], loteId: null, color: "#9A6610",
@@ -2962,9 +2964,9 @@ function seed() {
         pago: null,
         receta: { metodo: "V60", dosis: "15 g", agua: "250 ml", temp: "93 °C", tiempo: "3:00", molienda: { es: "Fina", en: "Fine" } },
         variantes: [
-          { g: 250, precio: 40000, label: { es: "Bolsa", en: "Bag" }, nota: { es: "unas 16 tazas", en: "about 16 cups" }, stock: 0, principal: true },
+          { g: 250, precio: 40000, label: { es: "Bolsa", en: "Bag" }, nota: { es: "unas 16 tazas", en: "about 16 cups" }, stock: 80, principal: true },
         ],
-        presentacion: 250, precio: 40000, stock: 0 },
+        presentacion: 250, precio: 40000, stock: 80 },
     ],
 
     /* ---------- SUSCRIPCIÓN ---------- */
@@ -3357,11 +3359,11 @@ function meta(view, id) {
   const M = {
     inicio: en
       ? { t: marca + " · Single origin Colombian coffee from Norte de Santander",
-          d: "A coffee-growing family from Chinácota, Colombia. We buy small lots from farms across Norte de Santander and roast them under our own name: two single farm coffees, whole bean, and a ground blend of the two.",
+          d: "A coffee-growing family from Chinácota, Colombia. We buy small lots from farms across Norte de Santander and roast them under our own name: two single farm coffees, whole bean or ground, and a ground blend of the two.",
           /* ot y od: lo que se ve al compartir el link (WhatsApp corta en unos 100 caracteres). Sin ellos, salen t y d. */
           ot: marca + " · Your farm coffee plug", od: "Every bag carries its farm, its grower and its score. Coffee from Norte de Santander with a name of its own." }
       : { t: marca + " · Café de origen de Norte de Santander",
-          d: "Familia cafetera de Chinácota. Compramos lotes pequeños en fincas de Norte de Santander y los tostamos con nuestro nombre: dos cafés de una sola finca, en grano, y un blend molido de los dos.",
+          d: "Familia cafetera de Chinácota. Compramos lotes pequeños en fincas de Norte de Santander y los tostamos con nuestro nombre: dos cafés de una sola finca, en grano o molidos, y un blend molido de los dos.",
           ot: marca + " · Tu plug de café de finca", od: "Cada bolsa trae su finca, su productor y su puntaje. Café de Norte de Santander con nombre propio." },
     tienda: en
       ? { t: "Shop · " + marca, d: "Specialty coffee from Norte de Santander, whole bean and ground, plus brewing gear and Nandez Coffee Gang merch." }
@@ -3375,9 +3377,9 @@ function meta(view, id) {
           : { t: "Merch Nandez Coffee Gang", d: "Camiseta, gorra, taza y bolsa de tela de Nandez Coffee Gang. Próximamente: deja tu correo y te avisamos el día que salga." }),
     cafes: en
       ? { t: "Specialty coffee · " + marca,
-          d: "Three medium roast coffees from Norte de Santander: Castillo (El Roble farm, Ragonvalia) and Cenicafé 1 (El Paraíso farm, Chinácota), whole bean, and a ground blend of the two. Shipped countrywide." }
+          d: "Three medium roast coffees from Norte de Santander: Castillo (El Roble farm, Ragonvalia) and Cenicafé 1 (El Paraíso farm, Chinácota), whole bean or ground, and a blend of the two, already ground. Shipped countrywide." }
       : { t: "Cafés de especialidad · " + marca,
-          d: "Tres cafés de Norte de Santander con tostión media: Castillo (Finca El Roble, Ragonvalia) y Cenicafé 1 (Finca El Paraíso, Chinácota) en grano, y un blend de los dos, molido. Envío a todo el país." },
+          d: "Tres cafés de Norte de Santander con tostión media: Castillo (Finca El Roble, Ragonvalia) y Cenicafé 1 (Finca El Paraíso, Chinácota), en grano o molidos, y un blend de los dos, ya molido. Envío a todo el país." },
     cafe: en
       ? (p.proximamente
           ? { t: tx(p.nombre) + (esMolido(p) ? " · ground coffee" : " · whole bean coffee") + ", coming soon · " + marca,

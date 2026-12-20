@@ -293,11 +293,11 @@ function viewDrops() {
 function faqsDrop(en) {
   const d = CONFIG.drop, E = CONFIG.envio;
   return en
-    ? [["Is it whole bean or ground?", "Whole bean, always. Coffee ground in advance loses its aroma in days, and we would rather you ground it when you brew it. If you have no grinder, write to us before you order and we work it out."],
+    ? [["Is it whole bean or ground?", "Whichever you like. Coffee ground in advance loses its aroma in days, so if you have a grinder take it whole bean. If not, pick ground on the coffee page and we grind it before shipping."],
        ["Do you ship to my city?", `We ship across Colombia from Cúcuta with ${E.transportadora}. It costs ${cop(E.costo)} and takes ${tx(E.dias)}; from ${cop(E.gratisDesde)} shipping is free.`],
        ["How long does a bag last?", `A 250 g bag makes between 14 and 16 cups at 15 to 18 g per cup. Drink it within a month of the roast date, which is printed on the back of every bag.`],
        [`Why only ${d.bolsas ? fmtNum(d.bolsas) + " bags" : "this many bags"}?`, "Because that is what the lot gave. We buy one lot from one farm, and we do not mix in coffee from somewhere else to make it last longer."]]
-    : [["¿Viene en grano o molido?", "En grano, siempre. El café molido con antelación pierde el aroma en días, y preferimos que lo muelas al momento. Si no tienes molino, escríbenos antes de pedir y lo resolvemos."],
+    : [["¿Viene en grano o molido?", "Como lo prefieras. El café molido con antelación pierde el aroma en días, así que si tienes molino pídelo en grano. Si no, escoge molido en la ficha del café y lo molemos antes del despacho."],
        ["¿Hacen envíos a mi ciudad?", `Enviamos a todo el país desde Cúcuta con ${E.transportadora}. Cuesta ${cop(E.costo)} y llega en ${tx(E.dias)}; desde ${cop(E.gratisDesde)} el envío va gratis.`],
        ["¿Cuánto me dura la bolsa?", `Una bolsa de 250 g da entre 14 y 16 tazas, con 15 a 18 g por taza. Tómatelo antes de un mes desde la fecha de tostión, que va impresa al reverso de cada bolsa.`],
        [`¿Por qué solo ${d.bolsas ? fmtNum(d.bolsas) + " bolsas" : "salen tan pocas"}?`, "Porque es lo que dio el lote. Le compramos un lote a una finca y no le mezclamos café de otra parte para que rinda más."]];
@@ -505,7 +505,7 @@ function seccionPreventa(en) {
         `<b>Shipping.</b> Everything ships from ${f}, in payment order, with ${CONFIG.envio.transportadora}. You get the tracking number by email. If your order also has a coffee that is available now, the whole order ships together on that date.`,
         `<b>Delay.</b> If we cannot ship on ${f}, we write to you <i>before</i> that date with the new one. You choose: wait for it, or get a full refund.`,
         `<b>Cancel.</b> You can cancel any time before we ship, for a full refund. Write to ${mail} with your order number.`,
-        `<b>Refund.</b> We return the money to the same payment method, within 10 business days of the cancellation. Your bank or Mercado Pago may take a few more days to show it.`,
+        `<b>Refund.</b> We return the money to the same payment method, within 10 business days of the cancellation. Your bank or Wompi may take a few more days to show it.`,
         `<b>Address.</b> To change the delivery address, write to ${mail} before the order ships.`,
         `<b>After it ships.</b> The usual terms apply: see the shipping and refund policy.`])
     : `<p>Un café marcado "preventa" todavía no está en bodega: lo pagas hoy y lo tostamos y despachamos desde el <b>${f}</b>.</p>` + li([
@@ -515,7 +515,7 @@ function seccionPreventa(en) {
         `<b>Despacho.</b> Todo sale desde el ${f}, en orden de pago, por ${CONFIG.envio.transportadora}. La guía te llega al correo. Si tu pedido trae también un café disponible, el pedido completo sale junto ese día.`,
         `<b>Retraso.</b> Si no pudiéramos despachar el ${f}, te escribimos <i>antes</i> de esa fecha con la nueva. Tú escoges: esperarla o que te devolvamos todo tu dinero.`,
         `<b>Cancelación.</b> Puedes cancelar en cualquier momento antes del despacho y recibes el reembolso completo. Escribe a ${mail} con tu número de pedido.`,
-        `<b>Reembolso.</b> Devolvemos la plata al mismo medio con el que pagaste, dentro de los 10 días hábiles siguientes a la cancelación. Tu banco o Mercado Pago puede tardar unos días más en mostrarla.`,
+        `<b>Reembolso.</b> Devolvemos la plata al mismo medio con el que pagaste, dentro de los 10 días hábiles siguientes a la cancelación. Tu banco o Wompi puede tardar unos días más en mostrarla.`,
         `<b>Dirección.</b> Para cambiar la dirección de entrega, escríbenos a ${mail} antes de que el pedido salga.`,
         `<b>Después del despacho.</b> Aplican las condiciones de siempre: mira la política de envíos y reembolso.`])]];
 }

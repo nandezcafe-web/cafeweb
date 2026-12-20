@@ -3,6 +3,8 @@
 **Fecha:** 3 de noviembre de 2026
 **Estado:** todo está construido y probado. Solo falta **pegar las llaves**: la página sigue funcionando como antes hasta que exista la llave pública.
 
+**Actualización, 20 de diciembre de 2026:** la pasarela de la página ya es Wompi, con la llave pública de producción en `CONFIG.pagos.wompi` y `WOMPI_INTEGRIDAD` de producción en Vercel (comprobado con `tools/estado.mjs --en-vivo`). `WOMPI_EVENTOS` y la URL de eventos solo se confirman con una compra real: **todavía falta hacerla**.
+
 Para saber en cualquier momento qué falta:
 
 ```bash

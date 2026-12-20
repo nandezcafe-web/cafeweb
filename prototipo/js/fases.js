@@ -34,16 +34,16 @@ function portada(en) {
   /* En preventa, el tercer dato es el cupo: cuántas bolsas hay de cada café. */
   const cupo = enPreventa(p) && CONFIG.preventa.cupo;
   const hechos = en
-    ? [[cop(vb.precio), "per 250 g"], ["Medium roast", "all three"], cupo ? [`${cupo} bags`, "of each coffee"] : ["Two whole bean", "one ground"]]
-    : [[cop(vb.precio), "los 250 g"], ["Tostión media", "los tres"], cupo ? [`${cupo} bolsas`, "de cada café"] : ["Dos en grano", "uno molido"]];
+    ? [[cop(vb.precio), "per 250 g"], ["Medium roast", "all three"], cupo ? [`${cupo} bags`, "of each coffee"] : ["Whole bean", "or ground"]]
+    : [[cop(vb.precio), "los 250 g"], ["Tostión media", "los tres"], cupo ? [`${cupo} bolsas`, "de cada café"] : ["En grano", "o molido"]];
   const sello = en ? "2026 HARVEST · MEDIUM ROAST · NORTE DE SANTANDER · " : "COSECHA 2026 · TOSTIÓN MEDIA · NORTE DE SANTANDER · ";
   return `<section class="g-hero hero" aria-labelledby="portada-titulo">
     <div class="g-hero-txt">
       <p class="g-kicker reveal"><em>${esc(CONFIG.marca)}</em> · Chinácota, Norte de Santander</p>
       <h1 id="portada-titulo">${pal(en ? "Your plug for" : "Tu plug de")} <em>${pal(en ? "single farm coffee." : "café de finca.", 3)}</em></h1>
       <p class="g-lede reveal" style="--i:3">${en
-        ? "We buy small lots in the mountains of Norte de Santander and roast them under our own name. Two whole bean and the blend, ground. Nandez Coffee Gang hears about every one first."
-        : "Compramos lotes pequeños en las montañas de Norte de Santander y los tostamos con nuestro nombre. Dos en grano y el blend, molido. Nandez Coffee Gang se entera primero."}</p>
+        ? "We buy small lots in the mountains of Norte de Santander and roast them under our own name. Whole bean or ground, the way you brew it. Nandez Coffee Gang hears about every one first."
+        : "Compramos lotes pequeños en las montañas de Norte de Santander y los tostamos con nuestro nombre. En grano o molido, como lo prepares. Nandez Coffee Gang se entera primero."}</p>
       <div class="g-cta reveal" style="--i:4">
         <button class="btn primary lg" data-act="go" data-to="cafes">${en ? "See the coffees" : "Ver los cafés"}${icono("flecha", "ico")}</button>
         <a class="g-link" href="${ruta("suscripcion")}" data-act="go" data-to="suscripcion">${en ? "The subscription" : "La suscripción"}</a>

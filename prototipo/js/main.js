@@ -19,11 +19,11 @@ function viewInicio() {
     ? [["Every bag has a sender.", "It does not come from “Colombia”. It comes from a farm with a name, and the blend carries both: Castillo from El Roble in Ragonvalia and Cenicafé 1 from El Paraíso in Chinácota."],
        ["What we do not know, we say.", "Altitude, variety, process and score come with who checked them and when. What is missing says “to be confirmed” until we confirm it. Making it up would be easier; that is why we don't."],
        ["Three coffees, not thirty.", "A lot goes on the shelf only if we cup it and it convinces us. We would rather sell out than fill your shelf with filler."],
-       ["Whoever drinks it grinds it.", "Two go whole bean, because coffee starts fading minutes after it is ground. The blend goes ground, for whoever has no grinder and is not about to buy one."]]
+       ["Whole bean or ground.", "Coffee starts fading minutes after it is ground, so the Castillo and the Cenicafé 1 go whole bean if you have a grinder, and ground if you don't. The blend always comes ground."]]
     : [["Cada bolsa tiene remitente.", "No viene de “Colombia”. Viene de una finca con nombre, y el blend trae las dos: Castillo de El Roble, en Ragonvalia, y Cenicafé 1 de El Paraíso, en Chinácota."],
        ["Lo que no sabemos, lo decimos.", "La altura, la variedad, el proceso y el puntaje van con quién los comprobó y cuándo. Lo que falta dice “por confirmar” hasta que lo confirmemos. Inventarlo sería más fácil; por eso no lo hacemos."],
        ["Tres cafés, no treinta.", "Un lote entra solo si lo catamos y nos convence. Preferimos que se agote a llenarte la estantería de relleno."],
-       ["Lo muele quien se lo toma.", "Dos van en grano, porque el café empieza a perderse a los minutos de molerlo. El blend va molido, para quien no tiene molino y no piensa comprar uno."]];
+       ["En grano o molido.", "El café empieza a perderse a los minutos de molerlo: por eso el Castillo y el Cenicafé 1 van en grano si tienes molino, y molidos si no. El blend viene siempre molido."]];
   const cabeza = (num, kicker, titulo, texto, link) => `<div class="g-head g-io">
       <span class="g-num">${num}</span><p class="g-kicker">${kicker}</p>
       <h2>${titulo}</h2>${texto ? `<p>${texto}</p>` : ""}${link || ""}</div>`;
@@ -35,8 +35,8 @@ function viewInicio() {
   <section class="g-sec" id="cafes" aria-labelledby="g-cafes">
     ${cabeza("01", en ? "This harvest" : "Esta cosecha",
       `<span id="g-cafes">${en ? "Three coffees. <em>Two farms and a blend.</em>" : "Tres cafés. <em>Dos fincas y un blend.</em>"}</span>`,
-      en ? "Two whole bean, one ground, all medium roast. Each bag says which farm it comes from and who checked every number."
-         : "Dos en grano y uno molido, todos con tostión media. Cada bolsa dice de qué finca viene y quién comprobó cada dato.",
+      en ? "Whole bean or ground, all medium roast. Each bag says which farm it comes from and who checked every number."
+         : "En grano o molido, todos con tostión media. Cada bolsa dice de qué finca viene y quién comprobó cada dato.",
       `<a class="g-link" href="${ruta("tienda")}" data-act="go" data-to="tienda">${en ? "Go to the shop" : "Ir a la tienda"}</a>`)}
     <div class="g-prods">${S.productos.map((p, i) => tarjetaInicio(p, i)).join("")}</div>
     ${visible("subasta") ? `<div class="g-subasta g-io">
@@ -225,7 +225,13 @@ function popSobra() {
    compra nada: en 0 el pop-up sale a los POP_ESPERA aunque el aviso siga abierto. */
 const POP_COOKIES = 0;
 const popLlegada = Date.now();
+/* El último toque de la persona. Salía a los 2 s con un velo encima de todo, y
+   si en ese instante tocaba «Reservar» el toque caía en el velo: no agregaba
+   nada y el pop-up se cerraba. Con alguien tocando, se espera a que pare. */
+let popToque = 0;
 const popEstorba = () => UI.view === "gang"                      /* esa página ES este registro */
+  || UI.view === "cafe"                                          /* en la ficha vino a comprar: se le pide el correo en otra página */
+  || Date.now() - popToque < 4000                                /* está tocando algo */
   || !!document.querySelector("dialog[open]")                    /* el carrito o un modal manda */
   /* Dos cajas a la vez es una de más, y en el móvil la franja de cookies le
      come el pie al pop-up: la casilla de aceptar correos queda contra el borde
@@ -236,6 +242,7 @@ const popEstorba = () => UI.view === "gang"                      /* esa página 
 
 function popVigilar() {
   if (popSobra() || $("#g-pop")) return;
+  addEventListener("pointerdown", () => { popToque = Date.now(); }, { capture: true, passive: true });
   const intentar = () => {
     if ($("#g-pop") || popSobra()) return;
     if (popEstorba()) return void setTimeout(intentar, 2000);
