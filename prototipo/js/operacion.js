@@ -97,7 +97,7 @@ function viewOperacion() {
       }).join("") : `<tr><td colspan="6" class="hint">Nada por aquí${OP.filtro === "pendientes" ? ": todo está despachado" : ""}.</td></tr>`}</tbody></table></div>
 
     <h3 class="op-tit">Suscripciones</h3>
-    <p class="hint">Mientras no haya cobro automático, quien se suscribe queda <b>en espera</b>. Cuando pague, actívala con la fecha del primer envío.</p>
+    <p class="hint">Quien se suscribe paga la primera caja en la página: esa se despacha desde <b>Pedidos</b> y aquí queda activa con la fecha de la siguiente. No hay cobro automático: antes de cada caja, mándale el link de pago del mes. Las que digan <b>en espera</b> no han pagado.</p>
     <div class="table-scroll"><table class="b2b-tabla co-tabla op-tabla">
       <thead><tr><th>Suscriptor</th><th>Plan</th><th>Molienda</th><th>Próximo envío</th><th>Estado</th><th></th></tr></thead>
       <tbody>${subs.length ? [...activas, ...subs.filter((s) => s.estado !== "activa")].map((s) => {
@@ -185,6 +185,7 @@ function textoFactura(p) {
     base += sinIva * n; iva += (conIva - sinIva) * n;
     L.push(`${n} × ${i.nom || i.id}${i.molido ? " · MOLIDO" : ""} · ${d2(sinIva)} c/u`);
   });
+  if (lineas.some((i) => /^SUB:[^:]*:kit:/.test(String(i.id)))) L.push("Ojo: lleva kit (equipo, no café): confirma con el contador qué IVA le toca y sepáralo.");
   if (envio) L.push(`1 × Envío · ${d2(envio)} · sin IVA (transporte de carga: confirmar con el contador)`);
   const total = base + iva + envio, cuadra = Math.abs(total - (Number(p.total) || 0)) < 1;
   L.push("", "TOTALES", `Base gravable: ${d2(base)}`, `IVA ${tasa} %: ${d2(iva)}`);

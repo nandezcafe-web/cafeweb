@@ -112,6 +112,53 @@
       "foto": "https://www.nandezcoffee.com/img/correo/p-ble.jpg"
     }
   ],
+  "planes": [
+    {
+      "id": "semilla",
+      "nombre": {
+        "es": "Semilla",
+        "en": "Seed"
+      },
+      "plano": false,
+      "mes": 48000,
+      "inscripcion": 0,
+      "seisKit": 0,
+      "seisSinKit": 266000,
+      "kit": {
+        "es": "Kit Esencial",
+        "en": "Essential kit"
+      }
+    },
+    {
+      "id": "cosecha",
+      "nombre": {
+        "es": "Cosecha",
+        "en": "Harvest"
+      },
+      "plano": false,
+      "mes": 84000,
+      "inscripcion": 0,
+      "seisKit": 0,
+      "seisSinKit": 468000,
+      "kit": {
+        "es": "Kit Completo",
+        "en": "Complete kit"
+      }
+    },
+    {
+      "id": "barista",
+      "nombre": {
+        "es": "Barista",
+        "en": "Barista"
+      },
+      "plano": true,
+      "mes": 240000,
+      "inscripcion": 0,
+      "seisKit": 0,
+      "seisSinKit": 0,
+      "kit": null
+    }
+  ],
   "merch": [
     {
       "id": "M-CAM",

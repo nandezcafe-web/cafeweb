@@ -369,6 +369,7 @@ td.best .mono::before{content:"◆ ";color:var(--leaf)}
 
 /* toasts */
 .toasts{position:fixed;right:18px;top:80px;z-index:120;display:flex;flex-direction:column;gap:8px;width:min(380px,calc(100vw - 36px))}
+.toasts[popover]{left:auto;bottom:auto;margin:0;padding:0;border:0;background:none;color:inherit;overflow:visible}
 .toast{background:var(--ink);color:var(--paper);border-radius:14px;padding:12px 14px;box-shadow:0 18px 40px -14px rgba(0,0,0,.55);display:flex;gap:10px;align-items:center;animation:slideIn .45s var(--ease-out);font-size:14px}
 body[data-view=subasta] .toast{background:#5a3a26;border:1px solid #6a4630}
 .toast.out{animation:slideOut .3s forwards}
@@ -609,7 +610,7 @@ body[data-view=subasta] .lang button[aria-pressed=true]{background:var(--crema);
 .plan-precio{margin:0;display:flex;align-items:baseline;gap:6px}
 .plan-precio b{font-size:1.9rem}
 .plan-precio small{color:var(--ink-2)}
-.plan-lista{list-style:none;padding:0;margin:6px 0 16px;display:grid;gap:7px;font-size:14px;flex:1}
+.plan-lista{list-style:none;padding:0;margin:6px 0 16px;display:grid;align-content:start;gap:7px;font-size:14px;flex:1}
 .plan-lista li{display:flex;gap:8px;color:var(--ink-2)}
 .plan-lista li::before{content:"✓";color:var(--leaf);font-weight:700}
 .entradas{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
@@ -2725,9 +2726,9 @@ html.js .tz:not(.in) .tz-at{opacity:0}
 
   <section class="g-sub g-io" aria-labelledby="g-sus">
     <div>
-      <p class="g-kicker"><span class="g-num">03</span> &nbsp; Suscripción · abrimos pronto</p>
+      <p class="g-kicker"><span class="g-num">03</span> &nbsp; Suscripción · ya abierta</p>
       <h2 id="g-sus">El parche se arma <em>cada mes.</em></h2>
-      <p>Tu café apartado, filtros y una receta nueva en cada caja. La primera trae el kit para prepararlo, y con la Ruta Nandez aprendes un método al mes.</p>
+      <p>Tu café apartado, filtros y una receta nueva en cada caja. Con la Ruta Nandez aprendes un método al mes.</p>
       <button class="btn claro lg" data-act="go" data-to="suscripcion">Ver los planes<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
     </div>
     <ul class="g-planes"><li class=""><b>Semilla</b><span>Tu entrada al parche: una bolsa al mes</span><strong>$48.000<small>/mes</small></strong></li><li class="hot"><b>Cosecha</b><span>Dos fincas al mes, para comparar y presumir</span><strong>$84.000<small>/mes</small></strong></li><li class=""><b>Barista</b><span>Para barras que no sirven cualquier café</span><strong>$240.000<small>/mes</small></strong></li></ul>
@@ -2856,11 +2857,14 @@ const CONFIG = {
      en el enlace de Spotify. */
   spotify: { playlist: "304MmcqXlTA1ZhuYo81OWR", nombre: "Coffee & chill" },
   /* Grupos de la página de accesorios que se muestran. "preparar" (gotero, molino, tetera…)
-     queda apagado por ahora; para mostrarlo, agregarlo aquí. */
-  accesoriosVisibles: ["merch"],
+     se prendió el 20 de diciembre de 2026, como "próximamente"; para apagarlo, quitarlo. */
+  accesoriosVisibles: ["merch", "preparar"],
   /* La tabla de café por kilos para cafeterías (tienda) y su enlace en contacto.
      Apagada por ahora; para mostrarla, true. */
   cafeterias: false,
+  /* Los kits de la suscripción. Apagados desde el 20 de diciembre de 2026: no hay equipo
+     para entregar. En true vuelven la opción, los precios con kit y su cobro. */
+  kits: false,
   /* Redes. Si una queda vacía, su ícono se ve apagado y el pie avisa que viene pronto. */
   redes: {
     instagram: "https://www.instagram.com/nandezcoffee/",
@@ -3838,7 +3842,10 @@ function toast(msg, { label, act, type } = {}) {
   el.innerHTML = `<span class="t-ico"></span><span>${msg}</span>`;
   const kill = () => { el.classList.add("out"); setTimeout(() => el.remove(), 300); };
   if (label) { const b = document.createElement("button"); b.className = "tbtn"; b.textContent = label; b.onclick = () => { act(); kill(); }; el.append(b); }
-  $("#toasts").append(el);
+  const caja = $("#toasts");
+  caja.append(el);
+  /* como popover queda encima de cualquier ventana abierta, no borroso detrás de ella */
+  if (caja.showPopover) { caja.popover = "manual"; if (caja.matches(":popover-open")) caja.hidePopover(); caja.showPopover(); }
   setTimeout(kill, label ? 7000 : 4200);
 }
 function later(ms, fn) { setTimeout(() => { if (fn() !== false) { save(); softRefresh(); } }, ms); }
@@ -4644,8 +4651,8 @@ function viewTienda() {
     <div class="view-head">
       <div><p class="eyebrow reveal">${t("nav_tienda")}</p>
         <h1 class="reveal" style="--i:1">${en ? "Everything <em>from the house</em>" : "Todo lo <em>de la casa</em>"}</h1>
-        <p class="reveal" style="--i:2">${en ? "What we drink, what we use and what we wear. Farm coffee, on sale now. The bits and pieces to brew it properly and Nandez Coffee Gang merch, coming soon."
-          : "Lo que tomamos, lo que usamos y lo que nos ponemos. Café de finca, ya a la venta. Las cositas para prepararlo como se debe y el merch de Nandez Coffee Gang, próximamente."}</p></div>
+        <p class="reveal" style="--i:2">${en ? "What we drink, what we use and what we wear. Farm coffee, on sale now. And coming soon, for the crew: T-shirts, caps, mugs, tote bags and brewing methods."
+          : "Lo que tomamos, lo que usamos y lo que nos ponemos. Café de finca, ya a la venta. Y próximamente, lo del parche: camisetas, gorras, tazas, bolsas de tela y métodos de preparación."}</p></div>
     </div>
     <div class="g-puertas">
       <a class="g-puerta reveal" style="--pc:${p.color || "#2F5A3C"};--i:3" href="${ruta("cafes")}" data-act="go" data-to="cafes">
@@ -4656,7 +4663,7 @@ function viewTienda() {
         <span class="g-puerta-art"><img class="g-prod-foto" src="${foto("/img/productos/m-gor.jpg")}" width="640" height="640" alt="" decoding="async"><span class="g-acc-pronto">${t("proximamente")}</span><span class="g-pronto">Nandez Coffee Gang<i>${t("proximamente")}</i></span></span>
         <span class="g-puerta-txt"><small>02 · ${accesoriosVisibles().length} ${en ? "pieces" : "piezas"} · ${t("proximamente").toLowerCase()}</small>
           <b>${t("nav_accesorios")}</b><i>${conPreparar()
-            ? (en ? "Dripper, grinder, kettle, and things to wear." : "Gotero, molino, tetera, y algo para ponerse.")
+            ? (en ? "T-shirts, caps, mugs, tote bags and brewing methods." : "Camisetas, gorras, tazas, bolsas de tela y métodos de preparación.")
             : (en ? `T-shirt, cap, mug and tote bag from ${CONFIG.comunidad}.` : `Camiseta, gorra, taza y bolsa de tela de ${CONFIG.comunidad}.`)}</i></span></a>
     </div>`;
 }
@@ -4679,12 +4686,12 @@ function accesorioCard(a, i = 0) {
 
 function viewAccesorios() {
   const en = UI.lang === "en", prep = conPreparar();
-  const grupos = [["preparar", en ? "To brew at home" : "Para preparar en casa"], ["merch", "Merch " + esc(CONFIG.comunidad)]]
+  const grupos = [["merch", "Merch " + esc(CONFIG.comunidad)], ["preparar", en ? "Brewing methods" : "Métodos de preparación"]]
     .filter(([g]) => CONFIG.accesoriosVisibles.includes(g));
   return `${subnavTienda("accesorios")}
     <div class="view-head">
       <div><p class="eyebrow reveal">${t("nav_tienda")} · ${t("nav_accesorios")}</p>
-        <h1 class="reveal" style="--i:1">${prep ? (en ? "To brew it, <em>and to wear it</em>" : "Para prepararlo, <em>y para ponértelo</em>")
+        <h1 class="reveal" style="--i:1">${prep ? (en ? "To wear it, <em>and to brew it</em>" : "Para ponértelo, <em>y para prepararlo</em>")
                                               : (en ? `Wear <em>${CONFIG.comunidad}</em>` : `Ponte <em>${CONFIG.comunidad}</em>`)}</h1>
         <p class="reveal" style="--i:2">${en ? "We are choosing each piece. Leave your email on the ones you want and we tell you the day they are out, with their price."
           : "Estamos escogiendo cada pieza. Deja tu correo en las que quieras y te avisamos el día que salgan, con su precio."}</p></div>
@@ -5202,6 +5209,23 @@ document.addEventListener("change", (e) => {
   if (typeof bitacoraCarrito === "function" && UI.carrito.length) bitacoraCarrito();
 });
 
+/* Los datos de envío, iguales en el carrito ("pd") y en la suscripción ("sb").
+   val(k) devuelve el atributo value ya escapado de cada campo. */
+function camposEnvio(en, pre, val, depto) {
+  return `      <div class="field" style="grid-column:1/-1"><label class="lbl" for="${pre}-nombre">${en ? "Full name" : "Nombre y apellidos"}</label><input id="${pre}-nombre" class="input" autocomplete="name" autocapitalize="words" enterkeyhint="next"${val("nombre")}></div>
+      <div class="field"><label class="lbl" for="${pre}-documento">${en ? "ID or tax number" : "Cédula o NIT"}</label><input id="${pre}-documento" class="input mono" inputmode="numeric" autocomplete="off" enterkeyhint="next"${val("documento")}></div>
+      <div class="field"><label class="lbl" for="${pre}-tel">${en ? "Phone (the courier calls it)" : "Teléfono (al que llama el mensajero)"}</label><input id="${pre}-tel" class="input" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="next" placeholder="300 000 0000"${val("tel")}></div>
+      <div class="field" style="grid-column:1/-1"><label class="lbl" for="${pre}-direccion">${en ? "Address" : "Dirección"}</label><input id="${pre}-direccion" class="input" autocomplete="street-address" enterkeyhint="next" placeholder="${en ? "Calle 10 # 5-23" : "Calle 10 # 5-23"}"${val("direccion")}></div>
+      <div class="field" style="grid-column:1/-1"><label class="lbl" for="${pre}-detalle">${en ? "Neighbourhood, apartment or directions (optional)" : "Barrio, apartamento o indicaciones (opcional)"}</label><input id="${pre}-detalle" class="input" autocomplete="address-line2" enterkeyhint="next"${val("detalle")}></div>
+      <div class="field"><label class="lbl" for="${pre}-ciudad">${en ? "City" : "Ciudad"}</label><input id="${pre}-ciudad" class="input" list="ciudades-${pre}" autocomplete="address-level2" enterkeyhint="next"${val("ciudad")}>
+        <datalist id="ciudades-${pre}">${CIUDADES.filter(([c], i, a) => a.findIndex(([x]) => x === c) === i).map(([c]) => `<option value="${esc(c)}">${esc(deptoDe(c) || (en ? "several departments" : "varios departamentos"))}</option>`).join("")}</datalist></div>
+      <div class="field"><label class="lbl" for="${pre}-depto">${en ? "Department" : "Departamento"}</label>
+        <select id="${pre}-depto" class="input" autocomplete="address-level1">
+          <option value="">${en ? "Choose" : "Escoge"}</option>
+          ${DEPARTAMENTOS.map((x) => `<option${x === depto ? " selected" : ""}>${esc(x)}</option>`).join("")}</select></div>
+      <div class="field" style="grid-column:1/-1"><label class="lbl" for="${pre}-correo">${en ? "Email (for the tracking number)" : "Correo (para mandarte la guía)"}</label><input id="${pre}-correo" class="input" type="email" inputmode="email" autocomplete="email" autocapitalize="none" enterkeyhint="done"${val("correo")}></div>`;
+}
+
 function renderCarrito() {
   const en = UI.lang === "en", cuerpo = $("#cart-body"); if (!cuerpo) return;
   if (!UI.carrito.length) {
@@ -5253,18 +5277,7 @@ function renderCarrito() {
     <div class="form-grid cart-form">
       ${guardado["pd-nombre"] ? `<p class="hint cart-recordado" style="grid-column:1/-1">${en ? "We used the details from your last order." : "Usamos los datos de tu última compra."}
         <button class="cart-del" data-act="olvidar-datos">${en ? "Forget my details" : "Olvidar mis datos"}</button></p>` : ""}
-      <div class="field" style="grid-column:1/-1"><label class="lbl" for="pd-nombre">${en ? "Full name" : "Nombre y apellidos"}</label><input id="pd-nombre" class="input" autocomplete="name" autocapitalize="words" enterkeyhint="next"${val("pd-nombre")}></div>
-      <div class="field"><label class="lbl" for="pd-documento">${en ? "ID or tax number" : "Cédula o NIT"}</label><input id="pd-documento" class="input mono" inputmode="numeric" autocomplete="off" enterkeyhint="next"${val("pd-documento")}></div>
-      <div class="field"><label class="lbl" for="pd-tel">${en ? "Phone (the courier calls it)" : "Teléfono (al que llama el mensajero)"}</label><input id="pd-tel" class="input" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="next" placeholder="300 000 0000"${val("pd-tel")}></div>
-      <div class="field" style="grid-column:1/-1"><label class="lbl" for="pd-direccion">${en ? "Address" : "Dirección"}</label><input id="pd-direccion" class="input" autocomplete="street-address" enterkeyhint="next" placeholder="${en ? "Calle 10 # 5-23" : "Calle 10 # 5-23"}"${val("pd-direccion")}></div>
-      <div class="field" style="grid-column:1/-1"><label class="lbl" for="pd-detalle">${en ? "Neighbourhood, apartment or directions (optional)" : "Barrio, apartamento o indicaciones (opcional)"}</label><input id="pd-detalle" class="input" autocomplete="address-line2" enterkeyhint="next"${val("pd-detalle")}></div>
-      <div class="field"><label class="lbl" for="pd-ciudad">${en ? "City" : "Ciudad"}</label><input id="pd-ciudad" class="input" list="ciudades-co" autocomplete="address-level2" enterkeyhint="next"${val("pd-ciudad")}>
-        <datalist id="ciudades-co">${CIUDADES.filter(([c], i, a) => a.findIndex(([x]) => x === c) === i).map(([c]) => `<option value="${esc(c)}">${esc(deptoDe(c) || (en ? "several departments" : "varios departamentos"))}</option>`).join("")}</datalist></div>
-      <div class="field"><label class="lbl" for="pd-depto">${en ? "Department" : "Departamento"}</label>
-        <select id="pd-depto" class="input" autocomplete="address-level1">
-          <option value="">${en ? "Choose" : "Escoge"}</option>
-          ${DEPARTAMENTOS.map((x) => `<option${x === escrito["pd-depto"] ? " selected" : ""}>${esc(x)}</option>`).join("")}</select></div>
-      <div class="field" style="grid-column:1/-1"><label class="lbl" for="pd-correo">${en ? "Email (for the tracking number)" : "Correo (para mandarte la guía)"}</label><input id="pd-correo" class="input" type="email" inputmode="email" autocomplete="email" autocapitalize="none" enterkeyhint="done"${val("pd-correo")}></div>
+      ${camposEnvio(en, "pd", (k) => val("pd-" + k), escrito["pd-depto"])}
       ${gangOfrece() ? `<label class="g-consiente cart-gang" style="grid-column:1/-1"><input type="checkbox" id="pd-gang"${gangOk ? " checked" : ""}>
         <span>${en ? `Also send me news and offers from ${esc(CONFIG.marca)} by email.` : `Quiero recibir también noticias y ofertas de ${esc(CONFIG.marca)} por correo.`}</span></label>` : ""}
       ${CONFIG.registro && !UI.bono ? `<div class="field cart-bono" style="grid-column:1/-1">
@@ -5418,25 +5431,25 @@ function quitarDelCarrito(pid, g, mol = false) {
 /* Lo que la transportadora necesita para hacer la guía. El teléfono ya no es
    opcional: el mensajero llama antes de entregar. El correo sí, porque la guía
    también se puede mandar por WhatsApp. */
-function datosPedido({ correoObligatorio = false } = {}) {
-  const en = UI.lang === "en", v = (id) => ($("#" + id)?.value || "").trim();
-  const falta = (id, msg) => { toast(msg, { type: "err" }); $("#" + id)?.focus(); return null; };
-  const completo = v("pd-nombre").replace(/\s+/g, " "), corte = completo.indexOf(" ");
+function datosPedido({ correoObligatorio = false, pre = "pd" } = {}) {
+  const en = UI.lang === "en", v = (id) => ($("#" + pre + "-" + id)?.value || "").trim();
+  const falta = (id, msg) => { toast(msg, { type: "err" }); $("#" + pre + "-" + id)?.focus(); return null; };
+  const completo = v("nombre").replace(/\s+/g, " "), corte = completo.indexOf(" ");
   const d = { nombre: corte > 0 ? completo.slice(0, corte) : completo, apellidos: corte > 0 ? completo.slice(corte + 1) : "",
-    documento: v("pd-documento"), tel: v("pd-tel"),
-    direccion: v("pd-direccion"), detalle: v("pd-detalle"), ciudad: v("pd-ciudad"), departamento: v("pd-depto"),
-    correo: v("pd-correo").toLowerCase() };
-  if (!d.nombre) return falta("pd-nombre", en ? "Write your full name." : "Escribe tu nombre y apellidos.");
+    documento: v("documento"), tel: v("tel"),
+    direccion: v("direccion"), detalle: v("detalle"), ciudad: v("ciudad"), departamento: v("depto"),
+    correo: v("correo").toLowerCase() };
+  if (!d.nombre) return falta("nombre", en ? "Write your full name." : "Escribe tu nombre y apellidos.");
   /* la guía va a nombre completo: con una sola palabra el mensajero no encuentra a nadie */
-  if (!d.apellidos) return falta("pd-nombre", en ? "Add your last name too." : "Escribe también tus apellidos.");
-  if (d.documento.replace(/\D/g, "").length < 5) return falta("pd-documento", en ? "Check the ID or tax number." : "Revisa la cédula o el NIT.");
-  if (d.tel.replace(/\D/g, "").length < 7) return falta("pd-tel", en ? "Leave a phone the courier can call." : "Deja un teléfono al que pueda llamar el mensajero.");
-  if (!d.direccion) return falta("pd-direccion", en ? "Write the address it goes to." : "Escribe la dirección a la que va.");
-  if (!d.ciudad) return falta("pd-ciudad", en ? "Write the city it goes to." : "Escribe la ciudad a la que va.");
-  if (!d.departamento) return falta("pd-depto", en ? "Choose the department." : "Escoge el departamento.");
+  if (!d.apellidos) return falta("nombre", en ? "Add your last name too." : "Escribe también tus apellidos.");
+  if (d.documento.replace(/\D/g, "").length < 5) return falta("documento", en ? "Check the ID or tax number." : "Revisa la cédula o el NIT.");
+  if (d.tel.replace(/\D/g, "").length < 7) return falta("tel", en ? "Leave a phone the courier can call." : "Deja un teléfono al que pueda llamar el mensajero.");
+  if (!d.direccion) return falta("direccion", en ? "Write the address it goes to." : "Escribe la dirección a la que va.");
+  if (!d.ciudad) return falta("ciudad", en ? "Write the city it goes to." : "Escribe la ciudad a la que va.");
+  if (!d.departamento) return falta("depto", en ? "Choose the department." : "Escoge el departamento.");
   /* pagando en línea, la constancia del pago llega al correo: ahí sí es obligatorio */
-  if (correoObligatorio && !d.correo) return falta("pd-correo", en ? "Leave your email: the payment receipt goes there." : "Deja tu correo: ahí te llega la constancia del pago.");
-  if (d.correo && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.correo)) return falta("pd-correo", en ? "Check the email." : "Revisa el correo.");
+  if (correoObligatorio && !d.correo) return falta("correo", en ? "Leave your email: the payment receipt goes there." : "Deja tu correo: ahí te llega la constancia del pago.");
+  if (d.correo && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.correo)) return falta("correo", en ? "Check the email." : "Revisa el correo.");
   return d;
 }
 
@@ -5669,6 +5682,9 @@ function pagoMostrar(ok, j, correo) {
                           : `Los despachos arrancan el ${fmtFecha(entregaPreventa())}. La guía te llega al correo.`)
           : (en ? `It arrives in ${tx(CONFIG.envio.dias)} with ${CONFIG.envio.transportadora}; the tracking number reaches your email.`
             : `Llega en ${tx(CONFIG.envio.dias)} por ${CONFIG.envio.transportadora}; la guía te llega al correo.`)}</span></li>
+      ${j.suscripcion ? `<li><b>${en ? "You are in the crew." : "Ya eres del parche."}</b>
+        <span>${j.suscripcion.seis ? (en ? "Your six boxes are paid: one ships every month." : "Tus seis cajas ya están pagas: sale una cada mes.")
+          : (en ? "Before each new box we write to you so you can pay for it. We never charge you on our own." : "Antes de cada caja nueva te escribimos para que la pagues. Nunca te cobramos solos.")}</span></li>` : ""}
     </ol>
     <div class="dlg-actions"><button class="btn primary" data-act="close">${en ? "Done" : "Listo"}</button></div>`, "narrow");
 }
@@ -5705,8 +5721,8 @@ document.addEventListener("click", (e) => {
 });
 /* Al escribir una ciudad conocida, el departamento se llena solo */
 document.addEventListener("input", (e) => {
-  if (e.target.id !== "pd-ciudad") return;
-  const d = deptoDe(e.target.value), sel = $("#pd-depto");
+  const pre = (/^(pd|sb)-ciudad$/.exec(e.target.id) || [])[1]; if (!pre) return;
+  const d = deptoDe(e.target.value), sel = $(`#${pre}-depto`);
   if (d && sel && sel.value !== d) sel.value = d;
 });
 const reserva = {
@@ -5791,6 +5807,11 @@ async function abrirWompi(j, d) {
    pagado cuando llega el aviso firmado de Wompi a la hoja, no por esto. */
 function resultadoPago(tr, j, d) {
   const en = UI.lang === "en", estado = tr && tr.status;
+  /* una suscripción no pasa por el carrito: lo que haya ahí se queda */
+  if (j.suscripcion && (estado === "APPROVED" || estado === "PENDING")) {
+    recordado.poner(d); reserva.poner(""); UI.subDatos = null;
+    return pagoMostrar(estado === "APPROVED", j, d.correo);
+  }
   if (estado === "APPROVED" || estado === "PENDING") {
     registrarPedido(d, "wompi", j);
     reserva.poner("");
@@ -5802,7 +5823,7 @@ function resultadoPago(tr, j, d) {
     <p class="hint">${en ? "Nothing was charged. You can try again with another card or method."
       : "No se cobró nada. Puedes intentar otra vez con otra tarjeta u otro medio."}</p>
     <div class="dlg-actions"><button class="btn" data-act="close">${en ? "Close" : "Cerrar"}</button>
-      <button class="btn primary" data-act="pago-reintentar">${en ? "Try again" : "Intentar otra vez"}</button></div>`, "narrow");
+      <button class="btn primary" ${j.suscripcion ? `data-act="sub" data-id="${esc(j.suscripcion.plan)}"` : 'data-act="pago-reintentar"'}>${en ? "Try again" : "Intentar otra vez"}</button></div>`, "narrow");
 }
 
 function errorPago(j) {
@@ -5865,11 +5886,14 @@ document.addEventListener("keydown", (e) => {
 /* Las dos preguntas que cambian el precio: ¿con kit? ¿mes a mes o 6 envíos?
    Arranca en "con kit, mes a mes", que es lo que más deja por cliente; el
    pago por adelantado se ofrece al lado con su ahorro en pesos. */
-const subKit = () => UI.subKit !== false;
+const subKit = () => CONFIG.kits && UI.subKit !== false;
 const subSeis = () => UI.subSeis === true;
 /* El link de Mercado Pago de cada combinación, cuando exista:
    CONFIG.pagos.suscripcion["semilla-kit"], ["semilla-kit-6"], ["semilla"], ["semilla-6"]… */
 const claveSub = (id, kit, seis) => `${id}${kit ? "-kit" : ""}${seis ? "-6" : ""}`;
+
+/* Abierta = se puede pagar: con Wompi en la página, o con un link por plan */
+const subAbierta = () => pasarelaLista() || Object.values(CONFIG.pagos.suscripcion).some(Boolean);
 
 function bloquePrecio(p, en) {
   const x = precioPlan(p, subKit(), subSeis());
@@ -5889,16 +5913,16 @@ function bloquePrecio(p, en) {
 }
 
 function viewSuscripcion() {
-  const en = UI.lang === "en", abierta = Object.keys(CONFIG.pagos.suscripcion).length > 0;
+  const en = UI.lang === "en", abierta = subAbierta();
   const kit = subKit(), seis = subSeis();
   const op = (k, v, activo, txt) => `<button type="button" id="sub-${k}-${v}" data-act="sub-op" data-k="${k}" data-v="${v}" aria-pressed="${activo}">${txt}</button>`;
   const como = en
-    ? [["montana", "One box every month", "It arrives the first week of each month, always the same price. Pause or cancel whenever you like."],
-       ["hoja", "Two ways to pay", "Monthly, with a one-time sign-up that brings the kit. Or six boxes paid in advance, which costs less."],
-       ["ficha", "No minimum term", `Paying monthly, write to us before the 25th and next month is not charged. Six boxes paid in advance cover the six.`]]
-    : [["montana", "Un envío cada mes", "Te llega la primera semana de cada mes, siempre al mismo precio. Lo pausas o lo cancelas cuando quieras."],
-       ["hoja", "Dos formas de pagar", "Mes a mes, con una inscripción única que trae el kit. O seis envíos por adelantado, que sale más barato."],
-       ["ficha", "Sin permanencia", "Mes a mes, nos escribes antes del día 25 y el mes siguiente ya no se cobra. Los seis envíos por adelantado cubren los seis."]];
+    ? [["montana", "One box every month", "The first one ships once you pay. After that, one every month. Pause or cancel whenever you like."],
+       ["hoja", "Two ways to pay", CONFIG.kits ? "Monthly, with a one-time sign-up that brings the kit. Or six boxes paid in advance, which costs less." : "Monthly, box by box. Or six boxes paid in advance, which costs less."],
+       ["ficha", "No minimum term", "We do not keep your card or charge you on our own: before each box we write to you so you can pay for it. Do not want one month? You do not pay."]]
+    : [["montana", "Un envío cada mes", "La primera caja sale apenas pagas. Después, una cada mes. La pausas o la cancelas cuando quieras."],
+       ["hoja", "Dos formas de pagar", CONFIG.kits ? "Mes a mes, con una inscripción única que trae el kit. O seis envíos por adelantado, que sale más barato." : "Mes a mes, caja por caja. O seis envíos por adelantado, que sale más barato."],
+       ["ficha", "Sin permanencia", "No guardamos tu tarjeta ni te cobramos solos: antes de cada caja te escribimos para que la pagues. ¿Un mes no quieres? No pagas."]];
   const metodos = en
     ? [["Cone dripper, the basics", "15 g, 250 ml, 93 °C, three minutes."],
        ["Grind changes the cup", "The same coffee at two grind sizes, side by side."],
@@ -5912,31 +5936,32 @@ function viewSuscripcion() {
        ["Cold brew en casa", "Solo un frasco y una noche en la nevera."],
        ["Prensa francesa", "Cuerpo y aceites: otra forma de probar una finca."],
        ["Cata de dos fincas", "Los dos cafés lado a lado, con rueda de sabores."]];
+  const canal = (txt) => `<a class="enlace" href="${esc(CONFIG.redes.youtube)}" target="_blank" rel="noopener">${txt}</a>`;
   const comunidad = en
-    ? ["A WhatsApp community for subscribers", "A live class every month, brewing the coffee in the box", "A passport of methods, stamped as you learn each one"]
-    : ["Una comunidad de WhatsApp para suscriptores", "Una clase en vivo cada mes, preparando el café de la caja", "Un pasaporte de métodos que se sella con cada uno que aprendes"];
+    ? [`The crew meets on ${canal("our YouTube channel")}`, "A live class every month, brewing the coffee in the box", "A passport of methods, stamped as you learn each one"]
+    : [`El parche se arma en ${canal("nuestro canal de YouTube")}`, "Una clase en vivo cada mes, preparando el café de la caja", "Un pasaporte de métodos que se sella con cada uno que aprendes"];
 
   return `<div class="view-head">
-      <div><p class="eyebrow reveal">${en ? "Subscription" : "Suscripción"}${abierta ? "" : (en ? " · opening soon" : " · abrimos pronto")}</p>
+      <div><p class="eyebrow reveal">${en ? "Subscription" : "Suscripción"}${abierta ? (en ? " · now open" : " · ya abierta") : (en ? " · opening soon" : " · abrimos pronto")}</p>
         <h1 class="reveal" style="--i:1">${en ? "For your bar, <em>and for your house</em>" : "Para tu barra, <em>y para tu casa</em>"}</h1>
         <p class="reveal" style="--i:2">${en
-          ? "This is more than coffee at your door: you are joining Nandez Coffee Gang. Every month, your box, a new recipe and what we do not tell anywhere else: processes, formulas and secrets, straight on our channel."
-          : "Aquí no solo te llega café: entras a Nandez Coffee Gang. Cada mes, tu caja, una receta nueva y lo que no contamos en ninguna otra parte: procesos, fórmulas y secretos, directo en nuestro canal."}
-          ${abierta ? "" : (en ? " Opening soon: leave your email and you will be the first to know."
+          ? "This is more than coffee at your door: you are joining Nandez Coffee Gang. Every month, your box, a new recipe and what we do not tell anywhere else: processes, formulas and secrets, straight on our YouTube channel."
+          : "Aquí no solo te llega café: entras a Nandez Coffee Gang. Cada mes, tu caja, una receta nueva y lo que no contamos en ninguna otra parte: procesos, fórmulas y secretos, directo en nuestro canal de YouTube."}
+          ${abierta ? (en ? " Pick your plan, pay here, and your first box ships." : " Escoge tu plan, paga aquí mismo y tu primera caja sale.") : (en ? " Opening soon: leave your email and you will be the first to know."
                                : " Abrimos pronto: deja tu correo y te avisamos de primero.")}${abierta || !hayVenta() ? "" : ` <a class="enlace" href="${ruta("cafes")}" data-act="go" data-to="cafes">${en ? "Meanwhile, order your bag: it is on sale now." : "Mientras tanto, pide tu bolsa: ya está a la venta."}</a>`}</p></div>
     </div>
 
     <div class="sub-opciones reveal" style="--i:3">
-      <div class="seg" role="group" aria-label="${en ? "Kit" : "Kit"}">
+      ${CONFIG.kits ? `<div class="seg" role="group" aria-label="Kit">
         ${op("kit", "si", kit, en ? "With the welcome kit" : "Con kit de bienvenida")}${op("kit", "no", !kit, en ? "I already have my gear" : "Ya tengo mi equipo")}
-      </div>
+      </div>` : ""}
       <div class="seg" role="group" aria-label="${en ? "How to pay" : "Cómo pagar"}">
         ${op("seis", "no", !seis, en ? "Monthly" : "Mes a mes")}${op("seis", "si", seis, en ? "6 boxes in advance" : "6 envíos por adelantado")}
       </div>
     </div>
 
     <div class="planes">${PLANES.map((p, i) => {
-      const k = KITS[p.kit], link = CONFIG.pagos.suscripcion[p.plano ? p.id : claveSub(p.id, kit, seis)];
+      const k = KITS[p.kit];
       return `<article class="plan ${p.destacado ? "hot" : ""} reveal" style="--i:${i + 4}">
         ${p.destacado ? `<span class="plan-tag">${en ? "The one we recommend" : "El que recomendamos"}</span>` : ""}
         <h3>${esc(tx(p.nombre))}</h3>
@@ -5945,13 +5970,13 @@ function viewSuscripcion() {
         ${kit && !p.plano ? `<div class="plan-kit"><b>${esc(tx(k.nombre))}</b><ul>${tx(k.trae).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
         <p class="plan-cada">${en ? "In every box" : "En cada envío"}</p>
         <ul class="plan-lista">${tx(p.cada).map((x) => `<li>${esc(x)}</li>`).join("")}<li>${en ? "Shipping included" : "Envío incluido"}</li></ul>
-        <button class="btn ${p.destacado ? "primary" : ""}" data-act="sub" data-id="${p.id}">${link ? t("suscribirme") : (en ? "Notify me when it opens" : "Avísame cuando abra")}</button>
+        <button class="btn ${p.destacado ? "primary" : ""}" data-act="sub" data-id="${p.id}">${abierta ? t("suscribirme") : (en ? "Notify me when it opens" : "Avísame cuando abra")}</button>
       </article>`;
     }).join("")}</div>
 
     <section class="section">
       <div class="section-head"><p class="eyebrow">${en ? "How it works" : "Cómo funciona"}</p>
-        <h2>${en ? "You decide how often, <em>and how to pay</em>" : "Tú decides cada cuánto <em>y cómo pagas</em>"}</h2></div>
+        <h2>${en ? "One box a month, <em>and you decide how to pay</em>" : "Una caja al mes, <em>y tú decides cómo pagas</em>"}</h2></div>
       <div class="principios">${como.map(([ic, a, b]) => `<div class="principio">${icono(ic)}<b>${esc(a)}</b><span>${esc(b)}</span></div>`).join("")}</div>
     </section>
 
@@ -5961,7 +5986,7 @@ function viewSuscripcion() {
         <p>${en ? "Every box brings a card with the month's recipe and a QR code to a short video. After the sixth, the route goes on with new lots and other methods."
                 : "Cada caja trae una tarjeta con la receta del mes y un código QR a un video corto. Después del sexto, la ruta sigue con lotes nuevos y otros métodos."}</p></div>
       <ol class="ruta">${metodos.map(([a, b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join("")}</ol>
-      <ul class="ruta-comunidad">${comunidad.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+      <ul class="ruta-comunidad">${comunidad.map((x) => `<li>${x}</li>`).join("")}</ul>
     </section>
 `;
 }
@@ -5982,9 +6007,10 @@ function suscribir(id) {
   if (link) return void window.open(link, "_blank", "noopener");
   const x = precioPlan(p, kit, seis);
   const resumen = conOpciones
-    ? `${esc(tx(p.nombre))} · ${kit ? esc(tx(KITS[p.kit].nombre)) : (en ? "no kit" : "sin kit")} · ${seis ? (en ? "6 boxes in advance" : "6 envíos por adelantado") : (en ? "monthly" : "mes a mes")}<br>
+    ? `${esc(tx(p.nombre))} · ${!CONFIG.kits ? "" : (kit ? esc(tx(KITS[p.kit].nombre)) : (en ? "no kit" : "sin kit")) + " · "}${seis ? (en ? "6 boxes in advance" : "6 envíos por adelantado") : (en ? "monthly" : "mes a mes")}<br>
        <b class="mono">${x.hoy ? `${cop(x.hoy)} ${en ? "today, then" : "hoy, luego"} ${cop(x.luego)} ${t("mes")}` : x.total ? `${cop(x.total)} ${en ? "in one payment" : "en un solo pago"}` : `${cop(x.luego)} ${t("mes")}`}</b>`
     : `${esc(tx(p.nombre))} · <b class="mono">${cop(p.mes)} ${t("mes")}</b>`;
+  if (pasarelaLista()) return suscribirPagar(id, p, resumen, x);
   const mol = p.molienda || "grano";
   modal(`${en ? "Subscription" : "Suscripción"} · <em>${esc(tx(p.nombre))}</em>`, `
     <p class="sub-resumen">${resumen}</p>
@@ -6001,6 +6027,53 @@ function suscribir(id) {
     </div>
     <div class="dlg-actions"><button class="btn" data-act="close">${en ? "Cancel" : "Cancelar"}</button>
       <button class="btn primary" data-act="sub-ok" data-id="${id}">${en ? "Notify me" : "Avisarme"}</button></div>`, "narrow");
+}
+
+/* Suscribirse = pagar la primera caja aquí mismo, con Wompi. api/pago.js pone el
+   precio del plan; el navegador solo dice cuál, con kit o sin él y la molienda. */
+function suscribirPagar(id, p, resumen, x) {
+  const en = UI.lang === "en", pre = UI.subDatos || recordado.leer() || {}, hoy = x.hoy || x.total || x.luego;
+  const previo = { ...pre, nombre: [pre.nombre, pre.apellidos].filter(Boolean).join(" ") }, mol = pre.molienda || p.molienda || "grano";
+  modal(`${en ? "Subscribe" : "Suscríbete"} · <em>${esc(tx(p.nombre))}</em>`, `
+    <p class="sub-resumen">${resumen}</p>
+    <p class="hint">${x.total ? (en ? "One payment for the six boxes, shipping included." : "Un solo pago por las seis cajas, con el envío incluido.")
+      : (en ? "Today you pay for the first box, shipping included. Before each new one we write to you so you can pay for it: there is no automatic charge."
+            : "Hoy pagas la primera caja, con el envío incluido. Antes de cada caja nueva te escribimos para que la pagues: no hay cobro automático.")}</p>
+    <div class="form-grid">
+      <div class="field" style="grid-column:1/-1"><label class="lbl" for="sub-molienda">${en ? "How do you want it ground?" : "¿Cómo quieres la molienda?"}</label>
+        <select id="sub-molienda" class="input">${MOLIENDAS.map((o) => `<option value="${o.id}" ${o.id === mol ? "selected" : ""}>${tx(o)}</option>`).join("")}</select></div>
+      ${camposEnvio(en, "sb", (k) => (previo[k] ? ` value="${esc(previo[k])}"` : ""), previo.departamento || "")}
+    </div>
+    <p class="hint">${en ? "Card, PSE or Nequi, through Wompi. Your card never goes through our servers." : "Tarjeta, PSE o Nequi, por Wompi. Tu tarjeta no pasa por nuestros servidores."}</p>
+    <div class="dlg-actions"><button class="btn" data-act="close">${en ? "Cancel" : "Cancelar"}</button>
+      <button class="btn primary" id="sub-pagar" data-act="sub-pagar" data-id="${id}">${t("pagar_ahora")} · ${cop(hoy)}</button></div>`, "narrow");
+}
+
+async function suscripcionWompi(id) {
+  const en = UI.lang === "en", p = PLANES.find((x) => x.id === id);
+  if (UI.pagando || !p) return;
+  const d = datosPedido({ correoObligatorio: true, pre: "sb" }); if (!d) return;
+  const kit = !p.plano && subKit(), seis = !p.plano && subSeis(), x = precioPlan(p, kit, seis), visto = x.hoy || x.total || x.luego;
+  const molienda = $("#sub-molienda").value, boton = $("#sub-pagar"), rotulo = boton.textContent;
+  UI.subDatos = { ...d, molienda };   /* si el pago no pasa, no vuelve a escribir nada */
+  medir("pagar", { ids: [], valor: visto, n: 1, nombre: "suscripción " + id });
+  UI.pagando = true; boton.disabled = true; boton.textContent = en ? "Opening the payment…" : "Abriendo el pago…";
+  let j;
+  try {
+    const r = await fetch("/api/pago", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ suscripcion: { plan: id, kit, seis, molienda }, comprador: d, idioma: UI.lang,
+        llavePublica: CONFIG.pagos.wompi.llavePublica, reemplaza: reserva.leer() }) });
+    j = await r.json();
+  } catch { j = { ok: false, error: "red" }; }
+  UI.pagando = false; boton.disabled = false; boton.textContent = rotulo;
+  if (j?.ok) reserva.poner(j.reference);
+  /* nunca se abre un cobro por un valor distinto al que la persona vio */
+  if (j?.ok && j.total !== visto) return toast(en ? "The price of this plan changed. Reload the page to see it." : "El precio de este plan cambió. Recarga la página para verlo.", { type: "err" });
+  const campo = { nombre: "nombre", documento: "documento", tel: "tel", direccion: "direccion", correo: "correo" }[j?.error];
+  if (campo) { $("#sb-" + campo)?.focus(); return toast(en ? "Check the highlighted field." : "Revisa el dato marcado.", { type: "err" }); }
+  if (!j?.ok) return toast(en ? "Payment is not available right now. Try again in a moment." : "El pago no está disponible ahora. Intenta de nuevo en un momento.", { type: "err" });
+  closeModal();
+  abrirWompi(j, d);
 }
 
 function suscribirOk(id) {
@@ -6412,7 +6485,7 @@ function viewTerminos() {
         : `Un pedido queda confirmado cuando te respondemos y pagas por ${tx(CONFIG.pagos.manual)}. Si un café se agota antes, te avisamos y no te cobramos.`}</p>`],
      ...seccionPreventa(en),
      [en ? "Shipping and returns" : "Envíos y devoluciones", `<p>${enlace("envios", en ? "See the shipping and refund policy" : "Mira la política de envíos y reembolso")}.</p>`],
-     [en ? "Subscription" : "Suscripción", `<p>${en ? `No minimum term. Write to ${CONFIG.correo} before the 25th and the next month is not charged.` : `Sin permanencia. Escribes a ${CONFIG.correo} antes del día 25 y el mes siguiente no se cobra.`}</p>`],
+     [en ? "Subscription" : "Suscripción", `<p>${en ? `You pay for the first box when you subscribe. There is no automatic charge: before each following box we write to you so you can pay for it, and if you do not pay, it does not ship. No minimum term. Six boxes paid in advance are a single payment. To pause or cancel, write to ${CONFIG.correo}.` : `La primera caja la pagas al suscribirte. No hay cobro automático: antes de cada caja siguiente te escribimos para que la pagues, y si no la pagas, no sale. Sin permanencia. Los seis envíos por adelantado son un solo pago. Para pausar o cancelar, escribe a ${CONFIG.correo}.`}</p>`],
      ...(!visible("subasta") ? [] : [[en ? "Auction" : "Subasta", `<p>${en ? "Only registered bidders may bid. A bid is a commitment to buy; the winner has 48 hours to pay, after which the lot goes to the runner-up. The lot is awarded only if it reaches the reserve price with at least 3 bidders."
         : "Solo pujan postores inscritos. Pujar es un compromiso de compra; el ganador tiene 48 horas para pagar y si no, el lote pasa al segundo postor. El lote se adjudica solo si alcanza el precio de reserva con al menos 3 postores."}</p>`]])]);
 }
@@ -6809,10 +6882,10 @@ function viewInicio() {
 
   <section class="g-sub g-io" aria-labelledby="g-sus">
     <div>
-      <p class="g-kicker"><span class="g-num">03</span> &nbsp; ${t("nav_suscripcion")}${Object.values(CONFIG.pagos.suscripcion).some(Boolean) ? "" : (en ? " · opening soon" : " · abrimos pronto")}</p>
+      <p class="g-kicker"><span class="g-num">03</span> &nbsp; ${t("nav_suscripcion")}${subAbierta() ? (en ? " · now open" : " · ya abierta") : (en ? " · opening soon" : " · abrimos pronto")}</p>
       <h2 id="g-sus">${en ? "The crew meets <em>every month.</em>" : "El parche se arma <em>cada mes.</em>"}</h2>
-      <p>${en ? "Your coffee set aside, filters and a new recipe in every box. The first one brings the kit to brew it, and with the Nandez route you learn a method a month."
-              : "Tu café apartado, filtros y una receta nueva en cada caja. La primera trae el kit para prepararlo, y con la Ruta Nandez aprendes un método al mes."}</p>
+      <p>${en ? "Your coffee set aside, filters and a new recipe in every box. With the Nandez route you learn a method a month."
+              : "Tu café apartado, filtros y una receta nueva en cada caja. Con la Ruta Nandez aprendes un método al mes."}</p>
       <button class="btn claro lg" data-act="go" data-to="suscripcion">${en ? "See the plans" : "Ver los planes"}${icono("flecha", "ico")}</button>
     </div>
     <ul class="g-planes">${PLANES.map((p) => `<li class="${p.destacado ? "hot" : ""}"><b>${esc(tx(p.nombre))}</b><span>${esc(tx(p.para))}</span><strong>${cop(p.mes)}<small>/${en ? "month" : "mes"}</small></strong></li>`).join("")}</ul>
@@ -7474,6 +7547,7 @@ document.addEventListener("click", (e) => {
     case "sub": return suscribir(id);
     case "sub-op": return subOpcion(el.dataset.k, el.dataset.v);
     case "sub-ok": return suscribirOk(id);
+    case "sub-pagar": return suscripcionWompi(id);
     case "bid": return myBid(+el.dataset.steps);
     case "bid-custom": return myBid(0);
     case "inscribir-ok": return inscribirOk(el.dataset.steps);

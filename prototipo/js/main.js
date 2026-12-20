@@ -58,10 +58,10 @@ function viewInicio() {
 
   <section class="g-sub g-io" aria-labelledby="g-sus">
     <div>
-      <p class="g-kicker"><span class="g-num">03</span> &nbsp; ${t("nav_suscripcion")}${Object.values(CONFIG.pagos.suscripcion).some(Boolean) ? "" : (en ? " · opening soon" : " · abrimos pronto")}</p>
+      <p class="g-kicker"><span class="g-num">03</span> &nbsp; ${t("nav_suscripcion")}${subAbierta() ? (en ? " · now open" : " · ya abierta") : (en ? " · opening soon" : " · abrimos pronto")}</p>
       <h2 id="g-sus">${en ? "The crew meets <em>every month.</em>" : "El parche se arma <em>cada mes.</em>"}</h2>
-      <p>${en ? "Your coffee set aside, filters and a new recipe in every box. The first one brings the kit to brew it, and with the Nandez route you learn a method a month."
-              : "Tu café apartado, filtros y una receta nueva en cada caja. La primera trae el kit para prepararlo, y con la Ruta Nandez aprendes un método al mes."}</p>
+      <p>${en ? "Your coffee set aside, filters and a new recipe in every box. With the Nandez route you learn a method a month."
+              : "Tu café apartado, filtros y una receta nueva en cada caja. Con la Ruta Nandez aprendes un método al mes."}</p>
       <button class="btn claro lg" data-act="go" data-to="suscripcion">${en ? "See the plans" : "Ver los planes"}${icono("flecha", "ico")}</button>
     </div>
     <ul class="g-planes">${PLANES.map((p) => `<li class="${p.destacado ? "hot" : ""}"><b>${esc(tx(p.nombre))}</b><span>${esc(tx(p.para))}</span><strong>${cop(p.mes)}<small>/${en ? "month" : "mes"}</small></strong></li>`).join("")}</ul>
@@ -723,6 +723,7 @@ document.addEventListener("click", (e) => {
     case "sub": return suscribir(id);
     case "sub-op": return subOpcion(el.dataset.k, el.dataset.v);
     case "sub-ok": return suscribirOk(id);
+    case "sub-pagar": return suscripcionWompi(id);
     case "bid": return myBid(+el.dataset.steps);
     case "bid-custom": return myBid(0);
     case "inscribir-ok": return inscribirOk(el.dataset.steps);

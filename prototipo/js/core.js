@@ -45,11 +45,14 @@ const CONFIG = {
      en el enlace de Spotify. */
   spotify: { playlist: "304MmcqXlTA1ZhuYo81OWR", nombre: "Coffee & chill" },
   /* Grupos de la página de accesorios que se muestran. "preparar" (gotero, molino, tetera…)
-     queda apagado por ahora; para mostrarlo, agregarlo aquí. */
-  accesoriosVisibles: ["merch"],
+     se prendió el 20 de diciembre de 2026, como "próximamente"; para apagarlo, quitarlo. */
+  accesoriosVisibles: ["merch", "preparar"],
   /* La tabla de café por kilos para cafeterías (tienda) y su enlace en contacto.
      Apagada por ahora; para mostrarla, true. */
   cafeterias: false,
+  /* Los kits de la suscripción. Apagados desde el 20 de diciembre de 2026: no hay equipo
+     para entregar. En true vuelven la opción, los precios con kit y su cobro. */
+  kits: false,
   /* Redes. Si una queda vacía, su ícono se ve apagado y el pie avisa que viene pronto. */
   redes: {
     instagram: "https://www.instagram.com/nandezcoffee/",
@@ -1027,7 +1030,10 @@ function toast(msg, { label, act, type } = {}) {
   el.innerHTML = `<span class="t-ico"></span><span>${msg}</span>`;
   const kill = () => { el.classList.add("out"); setTimeout(() => el.remove(), 300); };
   if (label) { const b = document.createElement("button"); b.className = "tbtn"; b.textContent = label; b.onclick = () => { act(); kill(); }; el.append(b); }
-  $("#toasts").append(el);
+  const caja = $("#toasts");
+  caja.append(el);
+  /* como popover queda encima de cualquier ventana abierta, no borroso detrás de ella */
+  if (caja.showPopover) { caja.popover = "manual"; if (caja.matches(":popover-open")) caja.hidePopover(); caja.showPopover(); }
   setTimeout(kill, label ? 7000 : 4200);
 }
 function later(ms, fn) { setTimeout(() => { if (fn() !== false) { save(); softRefresh(); } }, ms); }

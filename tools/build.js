@@ -303,6 +303,9 @@ escribir("data/catalogo.json", JSON.stringify({
     variantes: p.variantes.map((v) => ({ g: v.g, precio: p.proximamente ? 0 : v.precio, stock: v.stock || 0 })),
     url: { es: CONFIG.sitio + ruta("cafe", p.id, "es"), en: CONFIG.sitio + ruta("cafe", p.id, "en") } }))`)
     .map((p) => ({ ...p, foto: FOTO_CORREO[p.id] ? sitio + FOTO_CORREO[p.id] : "" })),
+  /* Los planes de suscripción: api/_tienda.js cobra la primera caja con estos precios */
+  planes: ev(mundo("es"), `PLANES.map((p) => ({ id: p.id, nombre: p.nombre, plano: !!p.plano, mes: p.mes, inscripcion: (CONFIG.kits && p.inscripcion) || 0,
+    seisKit: (CONFIG.kits && p.seisKit) || 0, seisSinKit: p.seisSinKit || 0, kit: p.kit ? KITS[p.kit].nombre : null }))`),
   /* El merch, para el correo semanal: solo se menciona cuando tiene precio y ya no es
      "próximamente". Las fotos del merch ya son JPG, así que sirven tal cual en el correo. */
   merch: ev(mundo("es"), `ACCESORIOS.filter((a) => a.grupo === "merch").map((a) => ({
@@ -370,7 +373,7 @@ const llms = ev(c0, [
   + ' + " (" + CONFIG.sitio + ruta("cafe", p.id, "es") + ")"),',
   '...(visible("subasta") ? ["- Subasta en vivo de un microlote Geisha de Toledo (" + CONFIG.sitio + "/subasta)"] : []),',
   '"- " + (conPreparar() ? "Accesorios para preparar en casa y merch Nandez Coffee Gang" : "Merch Nandez Coffee Gang") + ", próximamente (" + CONFIG.sitio + ruta("accesorios", null, "es") + ")",',
-  '"- Suscripción mensual desde " + cop(PLANES[0].mes) + ", con kit de bienvenida para preparar en casa, filtros y una receta cada mes (" + CONFIG.sitio + "/suscripcion)", "",',
+  '"- Suscripción mensual desde " + cop(PLANES[0].mes) + (CONFIG.kits ? ", con kit de bienvenida para preparar en casa, filtros" : ", con filtros") + " y una receta cada mes (" + CONFIG.sitio + "/suscripcion)", "",',
   '"## Cómo trabajamos",',
   '"- Dos cafés de una sola finca, en grano o molidos, y un blend de los dos, molido; los tres con tostión media. Cada dato (altura, variedad, proceso, puntaje) dice quién lo comprobó y cuándo.",',
   '...(visible("subasta") ? ["- Los lotes excepcionales se venden en subasta, con precio de reserva y mínimo de participantes."] : []), "",',

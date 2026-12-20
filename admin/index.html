@@ -347,6 +347,7 @@ td.best .mono::before{content:"◆ ";color:var(--leaf)}
 
 /* toasts */
 .toasts{position:fixed;right:18px;top:80px;z-index:120;display:flex;flex-direction:column;gap:8px;width:min(380px,calc(100vw - 36px))}
+.toasts[popover]{left:auto;bottom:auto;margin:0;padding:0;border:0;background:none;color:inherit;overflow:visible}
 .toast{background:var(--ink);color:var(--paper);border-radius:14px;padding:12px 14px;box-shadow:0 18px 40px -14px rgba(0,0,0,.55);display:flex;gap:10px;align-items:center;animation:slideIn .45s var(--ease-out);font-size:14px}
 body[data-view=subasta] .toast{background:#5a3a26;border:1px solid #6a4630}
 .toast.out{animation:slideOut .3s forwards}
@@ -587,7 +588,7 @@ body[data-view=subasta] .lang button[aria-pressed=true]{background:var(--crema);
 .plan-precio{margin:0;display:flex;align-items:baseline;gap:6px}
 .plan-precio b{font-size:1.9rem}
 .plan-precio small{color:var(--ink-2)}
-.plan-lista{list-style:none;padding:0;margin:6px 0 16px;display:grid;gap:7px;font-size:14px;flex:1}
+.plan-lista{list-style:none;padding:0;margin:6px 0 16px;display:grid;align-content:start;gap:7px;font-size:14px;flex:1}
 .plan-lista li{display:flex;gap:8px;color:var(--ink-2)}
 .plan-lista li::before{content:"✓";color:var(--leaf);font-weight:700}
 .entradas{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
@@ -2629,11 +2630,14 @@ const CONFIG = {
      en el enlace de Spotify. */
   spotify: { playlist: "304MmcqXlTA1ZhuYo81OWR", nombre: "Coffee & chill" },
   /* Grupos de la página de accesorios que se muestran. "preparar" (gotero, molino, tetera…)
-     queda apagado por ahora; para mostrarlo, agregarlo aquí. */
-  accesoriosVisibles: ["merch"],
+     se prendió el 20 de diciembre de 2026, como "próximamente"; para apagarlo, quitarlo. */
+  accesoriosVisibles: ["merch", "preparar"],
   /* La tabla de café por kilos para cafeterías (tienda) y su enlace en contacto.
      Apagada por ahora; para mostrarla, true. */
   cafeterias: false,
+  /* Los kits de la suscripción. Apagados desde el 20 de diciembre de 2026: no hay equipo
+     para entregar. En true vuelven la opción, los precios con kit y su cobro. */
+  kits: false,
   /* Redes. Si una queda vacía, su ícono se ve apagado y el pie avisa que viene pronto. */
   redes: {
     instagram: "https://www.instagram.com/nandezcoffee/",
@@ -3611,7 +3615,10 @@ function toast(msg, { label, act, type } = {}) {
   el.innerHTML = `<span class="t-ico"></span><span>${msg}</span>`;
   const kill = () => { el.classList.add("out"); setTimeout(() => el.remove(), 300); };
   if (label) { const b = document.createElement("button"); b.className = "tbtn"; b.textContent = label; b.onclick = () => { act(); kill(); }; el.append(b); }
-  $("#toasts").append(el);
+  const caja = $("#toasts");
+  caja.append(el);
+  /* como popover queda encima de cualquier ventana abierta, no borroso detrás de ella */
+  if (caja.showPopover) { caja.popover = "manual"; if (caja.matches(":popover-open")) caja.hidePopover(); caja.showPopover(); }
   setTimeout(kill, label ? 7000 : 4200);
 }
 function later(ms, fn) { setTimeout(() => { if (fn() !== false) { save(); softRefresh(); } }, ms); }
@@ -3886,7 +3893,7 @@ function viewOperacion() {
       }).join("") : `<tr><td colspan="6" class="hint">Nada por aquí${OP.filtro === "pendientes" ? ": todo está despachado" : ""}.</td></tr>`}</tbody></table></div>
 
     <h3 class="op-tit">Suscripciones</h3>
-    <p class="hint">Mientras no haya cobro automático, quien se suscribe queda <b>en espera</b>. Cuando pague, actívala con la fecha del primer envío.</p>
+    <p class="hint">Quien se suscribe paga la primera caja en la página: esa se despacha desde <b>Pedidos</b> y aquí queda activa con la fecha de la siguiente. No hay cobro automático: antes de cada caja, mándale el link de pago del mes. Las que digan <b>en espera</b> no han pagado.</p>
     <div class="table-scroll"><table class="b2b-tabla co-tabla op-tabla">
       <thead><tr><th>Suscriptor</th><th>Plan</th><th>Molienda</th><th>Próximo envío</th><th>Estado</th><th></th></tr></thead>
       <tbody>${subs.length ? [...activas, ...subs.filter((s) => s.estado !== "activa")].map((s) => {
@@ -3974,6 +3981,7 @@ function textoFactura(p) {
     base += sinIva * n; iva += (conIva - sinIva) * n;
     L.push(`${n} × ${i.nom || i.id}${i.molido ? " · MOLIDO" : ""} · ${d2(sinIva)} c/u`);
   });
+  if (lineas.some((i) => /^SUB:[^:]*:kit:/.test(String(i.id)))) L.push("Ojo: lleva kit (equipo, no café): confirma con el contador qué IVA le toca y sepáralo.");
   if (envio) L.push(`1 × Envío · ${d2(envio)} · sin IVA (transporte de carga: confirmar con el contador)`);
   const total = base + iva + envio, cuadra = Math.abs(total - (Number(p.total) || 0)) < 1;
   L.push("", "TOTALES", `Base gravable: ${d2(base)}`, `IVA ${tasa} %: ${d2(iva)}`);

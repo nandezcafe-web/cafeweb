@@ -483,6 +483,7 @@ function pago_(d) {
     h.getRange(r, 15).setValue(new Date());
     h.getRange(r, 27).setValue(ref);
     correosPago_(f, monto, ref);
+    subPagada_(ss, f);
     return json_({ ok: true, estado: "pagado" });
   } finally { lock.releaseLock(); }
 }
@@ -569,7 +570,9 @@ function avisoGuia_(correo, ref, transportadora, guia, en) {
 }
 
 /* ---------- suscripciones ----------
-   Mientras no haya cobro automático, la suscripción llega como "espera":
+   La primera caja se paga en la página y entra "activa" sola (subPagada_). No hay
+   cobro automático: los meses siguientes se cobran uno por uno.
+   Sin pasarela, la suscripción llega como "espera":
    la persona dejó el correo. Cuando paga, el panel la activa con la fecha del
    primer envío; cada envío registrado corre la fecha 1 o 2 meses.
    Al suscriptor le llegan solos tres correos: la constancia al inscribirse, el
@@ -582,6 +585,20 @@ function nuevaSub_(ss, correo, d) {
   correoSub_(correo, en, en ? "You are on the list for the " + plan + " subscription" : "Quedaste en la lista de la suscripción " + plan,
     en ? "We got your " + plan + " subscription: " + (cada ? "every two months" : "every month") + ", ground " + corto_(d.molienda, 30) + ".\n\nNothing is charged today. As soon as subscriptions open we send you how to pay, and the date of your first box.\n\nWant to change something? Just reply."
        : "Recibimos tu suscripción " + plan + ": " + (cada ? "cada dos meses" : "cada mes") + ", molienda " + corto_(d.molienda, 30) + ".\n\nHoy no se cobra nada. Apenas abramos la suscripción te escribimos con cómo pagar y la fecha de tu primera caja.\n\n¿Quieres cambiar algo? Responde este correo.");
+}
+/* Una suscripción pagada en la página llega como pedido con un producto
+   "SUB:plan:kit|solo:6|mes:molienda" (api/_tienda.js). Con el pago confirmado entra
+   activa a la hoja: la primera caja se despacha desde Pedidos y la segunda queda para
+   dentro de un mes, con su aviso (avisoCaja_). El número del pedido en las notas
+   evita anotarla dos veces. */
+function subPagada_(ss, f) {
+  itemsDe_(f[23]).filter((i) => /^SUB:/.test(String(i.id))).forEach((i) => {
+    const x = String(i.id).split(":"), h = hojaDe_(ss, H_SUBS), nota = "Pedido " + f[0];
+    if (h.getDataRange().getValues().some((s) => String(s[12]).indexOf(nota) >= 0)) return;
+    h.appendRow([f[4], x[1], x[2] === "kit" ? "sí" : "no", x[3] === "6" ? "6 envíos" : "mes a mes", 1, x[4], f[6], new Date(),
+      "activa", masMeses_(new Date(), 1), "", 1, nota, f[25], ""]);
+    guardar_(ss, String(f[4]), { etiqueta: "suscripción: " + x[1] });
+  });
 }
 function correoSub_(correo, en, asunto, texto) {
   if (MailApp.getRemainingDailyQuota() < 1) return false;

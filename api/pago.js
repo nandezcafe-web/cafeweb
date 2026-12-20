@@ -30,7 +30,8 @@ export default async function handler(req, res) {
     const integrity = sha256(`${pedido}${amountInCents}${currency}${expirationTime}${secreto}`);
     return res.status(200).json({ ok: true, reference: pedido, amountInCents, currency, expirationTime,
       signature: { integrity }, taxInCents: { vat: q.iva * 100, consumption: 0 },
-      subtotal: q.subtotal, descuento: q.descuento, envio: q.envio, total: q.total, iva: q.iva, bono, lineas: q.lineas });
+      subtotal: q.subtotal, descuento: q.descuento, envio: q.envio, total: q.total, iva: q.iva, bono, lineas: q.lineas,
+      ...(q.suscripcion ? { suscripcion: q.suscripcion } : {}) });
   } catch (e) {
     return res.status(502).json({ ok: false, error: "hoja" });
   }

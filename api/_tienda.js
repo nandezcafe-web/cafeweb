@@ -90,6 +90,29 @@ export function cotizar(cat, items, pctBono = 0) {
   return { lineas, subtotal, descuento, envio, total: subtotal - descuento + envio, iva };
 }
 
+/* La primera caja de una suscripción, con el precio del plan que publica tools/build.js.
+   Va a la hoja como un pedido de una sola línea sin gramos (g: 0): la finca del mes la
+   escoge Nandez al empacar, así que la hoja no descuenta bolsas sola. El id lleva el
+   plan completo ("SUB:cosecha:kit:mes:media-fina") para que pago_ en Codigo.gs pueda
+   anotar al suscriptor. El envío va incluido y los bonos no aplican. */
+const MOLIENDAS = { grano: "en grano", extrafina: "molienda extrafina", fina: "molienda fina", "media-fina": "molienda media fina",
+  media: "molienda media", gruesa: "molienda gruesa", extragruesa: "molienda extragruesa" };
+export function cotizarPlan(cat, s) {
+  const p = (cat.planes || []).find((x) => x.id === s?.plan), mol = Object.hasOwn(MOLIENDAS, s?.molienda) ? s.molienda : "";
+  if (!p) return { error: "producto", id: String(s?.plan || "").slice(0, 30) };
+  if (!mol) return { error: "molienda" };
+  const kit = !p.plano && s.kit === true, seis = !p.plano && s.seis === true;
+  const total = kit ? (seis ? p.seisKit : p.inscripcion) : seis ? p.seisSinKit : p.mes;
+  if (!(total > 0)) return { error: "no-disponible", id: p.id };
+  /* El kit es equipo y puede llevar otra tarifa de IVA: con kit no se anuncia una cifra
+     que no se ha confirmado (el panel lo avisa al hacer la factura). */
+  const iva = cat.iva && !kit ? Math.round((total * cat.iva) / (100 + cat.iva)) : 0;
+  return { subtotal: total, descuento: 0, envio: 0, total, iva, suscripcion: { plan: p.id, kit, seis, molienda: mol },
+    lineas: [{ id: ["SUB", p.id, kit ? "kit" : "solo", seis ? "6" : "mes", mol].join(":"), g: 0, n: 1, precio: total, stock: 0,
+      nombre: `Suscripción ${p.nombre.es}${kit ? " con " + p.kit.es : ""}`,
+      forma: `${seis ? "6 envíos por adelantado" : "mes a mes, primera caja"} · ${MOLIENDAS[mol]}` }] };
+}
+
 /* Los datos del comprador, revisados otra vez aquí: el navegador también los
    revisa, pero lo que llega al servidor puede venir de cualquier parte. */
 export function comprador(c = {}) {
@@ -132,12 +155,12 @@ export async function abrirPedido(req, b, canal) {
     if (c.error) return falla(400, { error: c.error });
 
     let pct = 0, bono = "";
-    if (b.bono) {
+    if (b.bono && !b.suscripcion) {
       const v = await hojaGet(registro, { accion: "bono", codigo: String(b.bono).trim().toUpperCase().slice(0, 20) });
       if (!v.ok) return falla(400, { error: "bono", motivo: v.error || "no" });
       pct = Number(v.pct) || 0; bono = v.codigo;
     }
-    const q = cotizar(cat, b.items, pct);
+    const q = b.suscripcion ? cotizarPlan(cat, b.suscripcion) : cotizar(cat, b.items, pct);
     if (q.error) return falla(400, q);
 
     /* Si la persona reintenta, la reserva anterior que no pagó se suelta primero.

@@ -313,8 +313,8 @@ function viewTienda() {
     <div class="view-head">
       <div><p class="eyebrow reveal">${t("nav_tienda")}</p>
         <h1 class="reveal" style="--i:1">${en ? "Everything <em>from the house</em>" : "Todo lo <em>de la casa</em>"}</h1>
-        <p class="reveal" style="--i:2">${en ? "What we drink, what we use and what we wear. Farm coffee, on sale now. The bits and pieces to brew it properly and Nandez Coffee Gang merch, coming soon."
-          : "Lo que tomamos, lo que usamos y lo que nos ponemos. Café de finca, ya a la venta. Las cositas para prepararlo como se debe y el merch de Nandez Coffee Gang, próximamente."}</p></div>
+        <p class="reveal" style="--i:2">${en ? "What we drink, what we use and what we wear. Farm coffee, on sale now. And coming soon, for the crew: T-shirts, caps, mugs, tote bags and brewing methods."
+          : "Lo que tomamos, lo que usamos y lo que nos ponemos. Café de finca, ya a la venta. Y próximamente, lo del parche: camisetas, gorras, tazas, bolsas de tela y métodos de preparación."}</p></div>
     </div>
     <div class="g-puertas">
       <a class="g-puerta reveal" style="--pc:${p.color || "#2F5A3C"};--i:3" href="${ruta("cafes")}" data-act="go" data-to="cafes">
@@ -325,7 +325,7 @@ function viewTienda() {
         <span class="g-puerta-art"><img class="g-prod-foto" src="${foto("/img/productos/m-gor.jpg")}" width="640" height="640" alt="" decoding="async"><span class="g-acc-pronto">${t("proximamente")}</span><span class="g-pronto">Nandez Coffee Gang<i>${t("proximamente")}</i></span></span>
         <span class="g-puerta-txt"><small>02 · ${accesoriosVisibles().length} ${en ? "pieces" : "piezas"} · ${t("proximamente").toLowerCase()}</small>
           <b>${t("nav_accesorios")}</b><i>${conPreparar()
-            ? (en ? "Dripper, grinder, kettle, and things to wear." : "Gotero, molino, tetera, y algo para ponerse.")
+            ? (en ? "T-shirts, caps, mugs, tote bags and brewing methods." : "Camisetas, gorras, tazas, bolsas de tela y métodos de preparación.")
             : (en ? `T-shirt, cap, mug and tote bag from ${CONFIG.comunidad}.` : `Camiseta, gorra, taza y bolsa de tela de ${CONFIG.comunidad}.`)}</i></span></a>
     </div>`;
 }
@@ -348,12 +348,12 @@ function accesorioCard(a, i = 0) {
 
 function viewAccesorios() {
   const en = UI.lang === "en", prep = conPreparar();
-  const grupos = [["preparar", en ? "To brew at home" : "Para preparar en casa"], ["merch", "Merch " + esc(CONFIG.comunidad)]]
+  const grupos = [["merch", "Merch " + esc(CONFIG.comunidad)], ["preparar", en ? "Brewing methods" : "Métodos de preparación"]]
     .filter(([g]) => CONFIG.accesoriosVisibles.includes(g));
   return `${subnavTienda("accesorios")}
     <div class="view-head">
       <div><p class="eyebrow reveal">${t("nav_tienda")} · ${t("nav_accesorios")}</p>
-        <h1 class="reveal" style="--i:1">${prep ? (en ? "To brew it, <em>and to wear it</em>" : "Para prepararlo, <em>y para ponértelo</em>")
+        <h1 class="reveal" style="--i:1">${prep ? (en ? "To wear it, <em>and to brew it</em>" : "Para ponértelo, <em>y para prepararlo</em>")
                                               : (en ? `Wear <em>${CONFIG.comunidad}</em>` : `Ponte <em>${CONFIG.comunidad}</em>`)}</h1>
         <p class="reveal" style="--i:2">${en ? "We are choosing each piece. Leave your email on the ones you want and we tell you the day they are out, with their price."
           : "Estamos escogiendo cada pieza. Deja tu correo en las que quieras y te avisamos el día que salgan, con su precio."}</p></div>
@@ -871,6 +871,23 @@ document.addEventListener("change", (e) => {
   if (typeof bitacoraCarrito === "function" && UI.carrito.length) bitacoraCarrito();
 });
 
+/* Los datos de envío, iguales en el carrito ("pd") y en la suscripción ("sb").
+   val(k) devuelve el atributo value ya escapado de cada campo. */
+function camposEnvio(en, pre, val, depto) {
+  return `      <div class="field" style="grid-column:1/-1"><label class="lbl" for="${pre}-nombre">${en ? "Full name" : "Nombre y apellidos"}</label><input id="${pre}-nombre" class="input" autocomplete="name" autocapitalize="words" enterkeyhint="next"${val("nombre")}></div>
+      <div class="field"><label class="lbl" for="${pre}-documento">${en ? "ID or tax number" : "Cédula o NIT"}</label><input id="${pre}-documento" class="input mono" inputmode="numeric" autocomplete="off" enterkeyhint="next"${val("documento")}></div>
+      <div class="field"><label class="lbl" for="${pre}-tel">${en ? "Phone (the courier calls it)" : "Teléfono (al que llama el mensajero)"}</label><input id="${pre}-tel" class="input" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="next" placeholder="300 000 0000"${val("tel")}></div>
+      <div class="field" style="grid-column:1/-1"><label class="lbl" for="${pre}-direccion">${en ? "Address" : "Dirección"}</label><input id="${pre}-direccion" class="input" autocomplete="street-address" enterkeyhint="next" placeholder="${en ? "Calle 10 # 5-23" : "Calle 10 # 5-23"}"${val("direccion")}></div>
+      <div class="field" style="grid-column:1/-1"><label class="lbl" for="${pre}-detalle">${en ? "Neighbourhood, apartment or directions (optional)" : "Barrio, apartamento o indicaciones (opcional)"}</label><input id="${pre}-detalle" class="input" autocomplete="address-line2" enterkeyhint="next"${val("detalle")}></div>
+      <div class="field"><label class="lbl" for="${pre}-ciudad">${en ? "City" : "Ciudad"}</label><input id="${pre}-ciudad" class="input" list="ciudades-${pre}" autocomplete="address-level2" enterkeyhint="next"${val("ciudad")}>
+        <datalist id="ciudades-${pre}">${CIUDADES.filter(([c], i, a) => a.findIndex(([x]) => x === c) === i).map(([c]) => `<option value="${esc(c)}">${esc(deptoDe(c) || (en ? "several departments" : "varios departamentos"))}</option>`).join("")}</datalist></div>
+      <div class="field"><label class="lbl" for="${pre}-depto">${en ? "Department" : "Departamento"}</label>
+        <select id="${pre}-depto" class="input" autocomplete="address-level1">
+          <option value="">${en ? "Choose" : "Escoge"}</option>
+          ${DEPARTAMENTOS.map((x) => `<option${x === depto ? " selected" : ""}>${esc(x)}</option>`).join("")}</select></div>
+      <div class="field" style="grid-column:1/-1"><label class="lbl" for="${pre}-correo">${en ? "Email (for the tracking number)" : "Correo (para mandarte la guía)"}</label><input id="${pre}-correo" class="input" type="email" inputmode="email" autocomplete="email" autocapitalize="none" enterkeyhint="done"${val("correo")}></div>`;
+}
+
 function renderCarrito() {
   const en = UI.lang === "en", cuerpo = $("#cart-body"); if (!cuerpo) return;
   if (!UI.carrito.length) {
@@ -922,18 +939,7 @@ function renderCarrito() {
     <div class="form-grid cart-form">
       ${guardado["pd-nombre"] ? `<p class="hint cart-recordado" style="grid-column:1/-1">${en ? "We used the details from your last order." : "Usamos los datos de tu última compra."}
         <button class="cart-del" data-act="olvidar-datos">${en ? "Forget my details" : "Olvidar mis datos"}</button></p>` : ""}
-      <div class="field" style="grid-column:1/-1"><label class="lbl" for="pd-nombre">${en ? "Full name" : "Nombre y apellidos"}</label><input id="pd-nombre" class="input" autocomplete="name" autocapitalize="words" enterkeyhint="next"${val("pd-nombre")}></div>
-      <div class="field"><label class="lbl" for="pd-documento">${en ? "ID or tax number" : "Cédula o NIT"}</label><input id="pd-documento" class="input mono" inputmode="numeric" autocomplete="off" enterkeyhint="next"${val("pd-documento")}></div>
-      <div class="field"><label class="lbl" for="pd-tel">${en ? "Phone (the courier calls it)" : "Teléfono (al que llama el mensajero)"}</label><input id="pd-tel" class="input" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="next" placeholder="300 000 0000"${val("pd-tel")}></div>
-      <div class="field" style="grid-column:1/-1"><label class="lbl" for="pd-direccion">${en ? "Address" : "Dirección"}</label><input id="pd-direccion" class="input" autocomplete="street-address" enterkeyhint="next" placeholder="${en ? "Calle 10 # 5-23" : "Calle 10 # 5-23"}"${val("pd-direccion")}></div>
-      <div class="field" style="grid-column:1/-1"><label class="lbl" for="pd-detalle">${en ? "Neighbourhood, apartment or directions (optional)" : "Barrio, apartamento o indicaciones (opcional)"}</label><input id="pd-detalle" class="input" autocomplete="address-line2" enterkeyhint="next"${val("pd-detalle")}></div>
-      <div class="field"><label class="lbl" for="pd-ciudad">${en ? "City" : "Ciudad"}</label><input id="pd-ciudad" class="input" list="ciudades-co" autocomplete="address-level2" enterkeyhint="next"${val("pd-ciudad")}>
-        <datalist id="ciudades-co">${CIUDADES.filter(([c], i, a) => a.findIndex(([x]) => x === c) === i).map(([c]) => `<option value="${esc(c)}">${esc(deptoDe(c) || (en ? "several departments" : "varios departamentos"))}</option>`).join("")}</datalist></div>
-      <div class="field"><label class="lbl" for="pd-depto">${en ? "Department" : "Departamento"}</label>
-        <select id="pd-depto" class="input" autocomplete="address-level1">
-          <option value="">${en ? "Choose" : "Escoge"}</option>
-          ${DEPARTAMENTOS.map((x) => `<option${x === escrito["pd-depto"] ? " selected" : ""}>${esc(x)}</option>`).join("")}</select></div>
-      <div class="field" style="grid-column:1/-1"><label class="lbl" for="pd-correo">${en ? "Email (for the tracking number)" : "Correo (para mandarte la guía)"}</label><input id="pd-correo" class="input" type="email" inputmode="email" autocomplete="email" autocapitalize="none" enterkeyhint="done"${val("pd-correo")}></div>
+      ${camposEnvio(en, "pd", (k) => val("pd-" + k), escrito["pd-depto"])}
       ${gangOfrece() ? `<label class="g-consiente cart-gang" style="grid-column:1/-1"><input type="checkbox" id="pd-gang"${gangOk ? " checked" : ""}>
         <span>${en ? `Also send me news and offers from ${esc(CONFIG.marca)} by email.` : `Quiero recibir también noticias y ofertas de ${esc(CONFIG.marca)} por correo.`}</span></label>` : ""}
       ${CONFIG.registro && !UI.bono ? `<div class="field cart-bono" style="grid-column:1/-1">
@@ -1087,25 +1093,25 @@ function quitarDelCarrito(pid, g, mol = false) {
 /* Lo que la transportadora necesita para hacer la guía. El teléfono ya no es
    opcional: el mensajero llama antes de entregar. El correo sí, porque la guía
    también se puede mandar por WhatsApp. */
-function datosPedido({ correoObligatorio = false } = {}) {
-  const en = UI.lang === "en", v = (id) => ($("#" + id)?.value || "").trim();
-  const falta = (id, msg) => { toast(msg, { type: "err" }); $("#" + id)?.focus(); return null; };
-  const completo = v("pd-nombre").replace(/\s+/g, " "), corte = completo.indexOf(" ");
+function datosPedido({ correoObligatorio = false, pre = "pd" } = {}) {
+  const en = UI.lang === "en", v = (id) => ($("#" + pre + "-" + id)?.value || "").trim();
+  const falta = (id, msg) => { toast(msg, { type: "err" }); $("#" + pre + "-" + id)?.focus(); return null; };
+  const completo = v("nombre").replace(/\s+/g, " "), corte = completo.indexOf(" ");
   const d = { nombre: corte > 0 ? completo.slice(0, corte) : completo, apellidos: corte > 0 ? completo.slice(corte + 1) : "",
-    documento: v("pd-documento"), tel: v("pd-tel"),
-    direccion: v("pd-direccion"), detalle: v("pd-detalle"), ciudad: v("pd-ciudad"), departamento: v("pd-depto"),
-    correo: v("pd-correo").toLowerCase() };
-  if (!d.nombre) return falta("pd-nombre", en ? "Write your full name." : "Escribe tu nombre y apellidos.");
+    documento: v("documento"), tel: v("tel"),
+    direccion: v("direccion"), detalle: v("detalle"), ciudad: v("ciudad"), departamento: v("depto"),
+    correo: v("correo").toLowerCase() };
+  if (!d.nombre) return falta("nombre", en ? "Write your full name." : "Escribe tu nombre y apellidos.");
   /* la guía va a nombre completo: con una sola palabra el mensajero no encuentra a nadie */
-  if (!d.apellidos) return falta("pd-nombre", en ? "Add your last name too." : "Escribe también tus apellidos.");
-  if (d.documento.replace(/\D/g, "").length < 5) return falta("pd-documento", en ? "Check the ID or tax number." : "Revisa la cédula o el NIT.");
-  if (d.tel.replace(/\D/g, "").length < 7) return falta("pd-tel", en ? "Leave a phone the courier can call." : "Deja un teléfono al que pueda llamar el mensajero.");
-  if (!d.direccion) return falta("pd-direccion", en ? "Write the address it goes to." : "Escribe la dirección a la que va.");
-  if (!d.ciudad) return falta("pd-ciudad", en ? "Write the city it goes to." : "Escribe la ciudad a la que va.");
-  if (!d.departamento) return falta("pd-depto", en ? "Choose the department." : "Escoge el departamento.");
+  if (!d.apellidos) return falta("nombre", en ? "Add your last name too." : "Escribe también tus apellidos.");
+  if (d.documento.replace(/\D/g, "").length < 5) return falta("documento", en ? "Check the ID or tax number." : "Revisa la cédula o el NIT.");
+  if (d.tel.replace(/\D/g, "").length < 7) return falta("tel", en ? "Leave a phone the courier can call." : "Deja un teléfono al que pueda llamar el mensajero.");
+  if (!d.direccion) return falta("direccion", en ? "Write the address it goes to." : "Escribe la dirección a la que va.");
+  if (!d.ciudad) return falta("ciudad", en ? "Write the city it goes to." : "Escribe la ciudad a la que va.");
+  if (!d.departamento) return falta("depto", en ? "Choose the department." : "Escoge el departamento.");
   /* pagando en línea, la constancia del pago llega al correo: ahí sí es obligatorio */
-  if (correoObligatorio && !d.correo) return falta("pd-correo", en ? "Leave your email: the payment receipt goes there." : "Deja tu correo: ahí te llega la constancia del pago.");
-  if (d.correo && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.correo)) return falta("pd-correo", en ? "Check the email." : "Revisa el correo.");
+  if (correoObligatorio && !d.correo) return falta("correo", en ? "Leave your email: the payment receipt goes there." : "Deja tu correo: ahí te llega la constancia del pago.");
+  if (d.correo && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.correo)) return falta("correo", en ? "Check the email." : "Revisa el correo.");
   return d;
 }
 
@@ -1338,6 +1344,9 @@ function pagoMostrar(ok, j, correo) {
                           : `Los despachos arrancan el ${fmtFecha(entregaPreventa())}. La guía te llega al correo.`)
           : (en ? `It arrives in ${tx(CONFIG.envio.dias)} with ${CONFIG.envio.transportadora}; the tracking number reaches your email.`
             : `Llega en ${tx(CONFIG.envio.dias)} por ${CONFIG.envio.transportadora}; la guía te llega al correo.`)}</span></li>
+      ${j.suscripcion ? `<li><b>${en ? "You are in the crew." : "Ya eres del parche."}</b>
+        <span>${j.suscripcion.seis ? (en ? "Your six boxes are paid: one ships every month." : "Tus seis cajas ya están pagas: sale una cada mes.")
+          : (en ? "Before each new box we write to you so you can pay for it. We never charge you on our own." : "Antes de cada caja nueva te escribimos para que la pagues. Nunca te cobramos solos.")}</span></li>` : ""}
     </ol>
     <div class="dlg-actions"><button class="btn primary" data-act="close">${en ? "Done" : "Listo"}</button></div>`, "narrow");
 }
@@ -1374,8 +1383,8 @@ document.addEventListener("click", (e) => {
 });
 /* Al escribir una ciudad conocida, el departamento se llena solo */
 document.addEventListener("input", (e) => {
-  if (e.target.id !== "pd-ciudad") return;
-  const d = deptoDe(e.target.value), sel = $("#pd-depto");
+  const pre = (/^(pd|sb)-ciudad$/.exec(e.target.id) || [])[1]; if (!pre) return;
+  const d = deptoDe(e.target.value), sel = $(`#${pre}-depto`);
   if (d && sel && sel.value !== d) sel.value = d;
 });
 const reserva = {
@@ -1460,6 +1469,11 @@ async function abrirWompi(j, d) {
    pagado cuando llega el aviso firmado de Wompi a la hoja, no por esto. */
 function resultadoPago(tr, j, d) {
   const en = UI.lang === "en", estado = tr && tr.status;
+  /* una suscripción no pasa por el carrito: lo que haya ahí se queda */
+  if (j.suscripcion && (estado === "APPROVED" || estado === "PENDING")) {
+    recordado.poner(d); reserva.poner(""); UI.subDatos = null;
+    return pagoMostrar(estado === "APPROVED", j, d.correo);
+  }
   if (estado === "APPROVED" || estado === "PENDING") {
     registrarPedido(d, "wompi", j);
     reserva.poner("");
@@ -1471,7 +1485,7 @@ function resultadoPago(tr, j, d) {
     <p class="hint">${en ? "Nothing was charged. You can try again with another card or method."
       : "No se cobró nada. Puedes intentar otra vez con otra tarjeta u otro medio."}</p>
     <div class="dlg-actions"><button class="btn" data-act="close">${en ? "Close" : "Cerrar"}</button>
-      <button class="btn primary" data-act="pago-reintentar">${en ? "Try again" : "Intentar otra vez"}</button></div>`, "narrow");
+      <button class="btn primary" ${j.suscripcion ? `data-act="sub" data-id="${esc(j.suscripcion.plan)}"` : 'data-act="pago-reintentar"'}>${en ? "Try again" : "Intentar otra vez"}</button></div>`, "narrow");
 }
 
 function errorPago(j) {
