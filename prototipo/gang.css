@@ -765,7 +765,10 @@ body:has(dialog[open]) :is(.g-pop,.g-pop-velo){opacity:0;pointer-events:none}
   .g-franja a{gap:4px 10px;padding:8px 14px;font-size:10.5px;letter-spacing:.08em}
   /* en pantalla angosta sobra la invitación: el resto de la página la repite */
   .g-franja em{display:none}
-  .g-franja span::before,.g-franja i::before{margin-right:10px}
+  .g-franja span::before,.g-franja i::before,.g-franja em::before{margin-right:10px}
+  /* ya abiertos es al revés: lo que sobra es el precio, la invitación a pedir se queda */
+  .g-franja.venta i{display:none}
+  .g-franja.venta em{display:inline}
 }
 
 /* ============================================================

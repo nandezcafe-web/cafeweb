@@ -183,8 +183,8 @@ function unirseComunidad() {
      aquí no se inventa un descuento ni se reparte ningún código.
      Si lo cierra sin registrarse, vuelve en POP_CERRADO días.
    - Quien ya es miembro lo vuelve a ver cada POP_MIEMBRO días, con lo nuevo:
-     el próximo drop si ya tiene fecha, o el próximo café, con un "Avísame"
-     de un toque con el correo que ya dejó. Si no hay nada nuevo, no sale.
+     el próximo drop si ya tiene fecha, que el café está a la venta (con el botón
+     para pedirlo), o el próximo café, con un "Avísame" de un toque. Si no hay nada nuevo, no sale.
    No va en el HTML armado: lo pinta el navegador, así que los buscadores no lo ven. */
 const POP_KEY = "nandez-bono-pop";
 /* Maick lo pidió a los 2 segundos de entrar (17-11-2026): lo primero es recoger el
@@ -204,6 +204,9 @@ const popMiembro = () => S.espera.find((e) => (e.producto === "comunidad" || e.p
 function popNovedad() {
   const f = dropFecha();
   if (visible("drop") && f && f > new Date() && !dropAgotado()) return { tipo: "drop" };
+  /* ya hay café para pedir: eso va antes que cualquier "próximamente". Con algo
+     en el carrito no hace falta recordárselo. */
+  if (hayVenta()) return UI.carrito.length ? null : { tipo: "venta" };
   const p = S.productos.find((x) => x.proximamente && !S.espera.some((e) => e.producto === x.id));
   return p ? { tipo: "cafe", p } : null;
 }
@@ -278,8 +281,12 @@ function popAbrir() {
   el.innerHTML = `<button class="g-pop-x" data-act="pop-no" aria-label="${en ? "Close" : "Cerrar"}">✕</button>
     <p class="g-pop-pct"><b>${BONO_PCT} %</b><span>${en ? "off your <br>first order" : "en tu <br>primer pedido"}</span></p>
     <div class="g-pop-dice">
-      <h2>${en ? `Join <em>${esc(CONFIG.comunidad)}</em>` : `Entra a <em>${esc(CONFIG.comunidad)}</em>`}</h2>
-      <p>${en ? "Your code lands in your inbox, and you hear about every drop, new coffee and event before anyone else."
+      <h2>${hayVenta() ? (en ? "The coffee <em>is on sale</em>" : "El café <em>ya está a la venta</em>")
+        : en ? `Join <em>${esc(CONFIG.comunidad)}</em>` : `Entra a <em>${esc(CONFIG.comunidad)}</em>`}</h2>
+      <p>${hayVenta()
+        ? (en ? `Join ${esc(CONFIG.comunidad)} and order today for ${BONO_PCT} % less: the code lands in your inbox.`
+              : `Entra a ${esc(CONFIG.comunidad)} y haz tu pedido hoy con ${BONO_PCT} % menos: el bono te llega al correo.`)
+        : en ? "Your code lands in your inbox, and you hear about every drop, new coffee and event before anyone else."
               : "Tu bono te llega al correo, y te enteras de cada drop, café nuevo y evento antes que nadie."}</p>
       <form data-form="pop" novalidate>
         <label class="lbl" for="pop-mail">${en ? "Email" : "Correo electrónico"}</label>
@@ -310,6 +317,12 @@ function popAbrirNovedad(n) {
       <p>${en ? `It opens for ${esc(CONFIG.comunidad)} on ${fmtFecha(f.toISOString())} at ${horaDe(f)}, before everyone else.`
               : `Abre para ${esc(CONFIG.comunidad)} el ${fmtFecha(f.toISOString())} a las ${horaDe(f)}, antes que para todos.`}</p>
       <a class="btn primary" href="${ruta("drop")}" data-act="go" data-to="drop">${en ? "See the drop" : "Ver el drop"}</a>`;
+  } else if (n.tipo === "venta") {
+    el.setAttribute("aria-label", en ? "On sale now" : "Ya a la venta");
+    dice = `<h2>${en ? "The coffee <em>is on sale</em>" : "El café <em>ya está a la venta</em>"}</h2>
+      <p>${en ? "Few bags of each lot, whole bean or ground. Order yours before they run out."
+              : "Pocas bolsas de cada lote, en grano o molido. Pide la tuya antes de que se acaben."}</p>
+      <a class="btn primary" href="${ruta("cafes")}" data-act="go" data-to="cafes">${en ? "Place my order" : "Hacer mi pedido"}</a>`;
   } else {
     const p = n.p;
     el.setAttribute("aria-label", tx(p.nombre));
@@ -360,7 +373,7 @@ function popPiso() {
    novedad ya contó su mes al salir, así que cerrarlo no cambia nada. */
 function popCerrar(recordar = true) {
   const el = $("#g-pop"); if (!el) return;
-  if (recordar && !el.classList.contains("g-pop-nuevo")) popPausa(POP_CERRADO);
+  if (recordar && !popMiembro()) popPausa(POP_CERRADO);
   const velo = $("#g-pop-velo");
   el.classList.remove("in"); velo?.classList.remove("in");
   setTimeout(() => { el.remove(); velo?.remove(); }, 320);
@@ -378,8 +391,10 @@ function popApuntar() {
     const caja = $("#g-pop .g-pop-dice");
     if (caja) caja.innerHTML = `<h2>${en ? "You are in" : "Ya eres parte"}</h2>
       <p>${en ? `Check your inbox: your ${BONO_PCT} % code is there, ready for your first order.`
-              : `Revisa tu correo: ahí está tu bono del ${BONO_PCT} %, listo para tu primer pedido.`}</p>`;
-    setTimeout(() => popCerrar(false), 5000);
+              : `Revisa tu correo: ahí está tu bono del ${BONO_PCT} %, listo para tu primer pedido.`}</p>
+      ${hayVenta() ? `<a class="btn primary" href="${ruta("cafes")}" data-act="go" data-to="cafes">${en ? "Place my order" : "Hacer mi pedido"}</a>` : ""}`;
+    /* con el botón de pedir a la vista no se cierra solo: se le iría de las manos */
+    if (!hayVenta()) setTimeout(() => popCerrar(false), 5000);
   }, "pop");
 }
 
@@ -662,7 +677,7 @@ function cambiarIdioma(l) {
   UI.lang = l; try { localStorage.setItem("nandez-lang", l); } catch {}
   const id = UI.view === "cafe" ? UI.cafe : UI.view === "entrada" ? UI.entrada : null;
   try { history.replaceState({}, "", ruta(UI.view, id)); } catch {}
-  UI.animate = true; render();
+  UI.animate = true; render(); pintarFranja();
 }
 function liveBits() {
   const a = UI.au, top = topBid(a);
@@ -676,7 +691,8 @@ document.addEventListener("click", (e) => {
   if (el.tagName === "A") e.preventDefault();
   const { act, id } = el.dataset;
   switch (act) {
-    case "go": return go(el.dataset.to);
+    /* un enlace de dentro del pop-up lo cierra: si no, tapa la página a la que lleva */
+    case "go": if (el.closest("#g-pop")) popCerrar(el.dataset.to !== "privacidad"); return go(el.dataset.to);
     case "lang": return cambiarIdioma(el.dataset.lang);
     case "close": return closeModal();
     case "cafe": return go("cafe", id);
@@ -748,13 +764,11 @@ cargarBono();
 volverDeMercado();
 internoVigilar();   /* ?nocontar: antes que nada, para que ni esta visita se anote */
 medicionAviso();
-/* La franja viene con los días que había el día del build: se recuentan aquí */
-(() => {
-  const f = $("#g-franja"); if (!f) return;
-  const c = cuentaRegresiva(UI.lang === "en");
-  if (!c) return f.remove();
-  const n = f.querySelector("[data-cuenta]"); if (n) n.textContent = c;
-})();
+/* La franja viene como estaba el día del build: aquí se rehace con la fecha de hoy
+   y, cuando responde la hoja, con las bolsas que de verdad quedan. */
+function pintarFranja() {
+  const f = $("#g-franja"); if (f) f.outerHTML = franjaLanzamiento(UI.lang === "en");
+}
 popVigilar();
 UI.au = newAuction();
 UI.lang = esIngles(location.pathname) ? "en" : "es";   // manda la URL, no lo guardado
@@ -763,7 +777,8 @@ UI.view = VIEWS[r0.view] ? r0.view : "inicio";
 if (r0.id) { UI.cafe = r0.id; UI.entrada = r0.id; }
 render(true);
 montarNav();
-cargarStock();   /* la hoja manda sobre lo que queda; si no hay hoja, no pasa nada */
+pintarFranja();
+cargarStock().then(pintarFranja);   /* la hoja manda sobre lo que queda; si no hay hoja, no pasa nada */
 setInterval(() => {
   const a = UI.au, now = Date.now();
   if (!a.ended) { botTick(a, now); if (now >= a.endsAt) { endAuction(a); renderNav(); } }

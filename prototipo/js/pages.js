@@ -39,7 +39,7 @@ function viewSuscripcion() {
     : [["montana", "Un envío cada mes", "Te llega la primera semana de cada mes, siempre al mismo precio. Lo pausas o lo cancelas cuando quieras."],
        ["hoja", "Dos formas de pagar", "Mes a mes, con una inscripción única que trae el kit. O seis envíos por adelantado, que sale más barato."],
        ["ficha", "Sin permanencia", "Mes a mes, nos escribes antes del día 25 y el mes siguiente ya no se cobra. Los seis envíos por adelantado cubren los seis."]];
-  const ruta = en
+  const metodos = en
     ? [["Cone dripper, the basics", "15 g, 250 ml, 93 °C, three minutes."],
        ["Grind changes the cup", "The same coffee at two grind sizes, side by side."],
        ["The greca, done right", "The Colombian home method, without bitterness."],
@@ -60,10 +60,10 @@ function viewSuscripcion() {
       <div><p class="eyebrow reveal">${en ? "Subscription" : "Suscripción"}${abierta ? "" : (en ? " · opening soon" : " · abrimos pronto")}</p>
         <h1 class="reveal" style="--i:1">${en ? "For your bar, <em>and for your house</em>" : "Para tu barra, <em>y para tu casa</em>"}</h1>
         <p class="reveal" style="--i:2">${en
-          ? "Kilos for cafés, roasted to your profile, with shipping included. And boxes for home, with the filters and a new recipe every month."
-          : "Kilos para cafeterías, con la tostión a tu perfil y el envío incluido. Y cajas para la casa, con los filtros y una receta nueva cada mes."}
-          ${abierta ? "" : (en ? " We are not charging yet: leave your email and we will send you the payment link the day it opens."
-                               : " Todavía no cobramos: deja tu correo y te mandamos el link de pago el día que abramos.")}</p></div>
+          ? "This is more than coffee at your door: you are joining Nandez Coffee Gang. Every month, your box, a new recipe and what we do not tell anywhere else: processes, formulas and secrets, straight on our channel."
+          : "Aquí no solo te llega café: entras a Nandez Coffee Gang. Cada mes, tu caja, una receta nueva y lo que no contamos en ninguna otra parte: procesos, fórmulas y secretos, directo en nuestro canal."}
+          ${abierta ? "" : (en ? " Opening soon: leave your email and you will be the first to know."
+                               : " Abrimos pronto: deja tu correo y te avisamos de primero.")}${abierta || !hayVenta() ? "" : ` <a class="enlace" href="${ruta("cafes")}" data-act="go" data-to="cafes">${en ? "Meanwhile, order your bag: it is on sale now." : "Mientras tanto, pide tu bolsa: ya está a la venta."}</a>`}</p></div>
     </div>
 
     <div class="sub-opciones reveal" style="--i:3">
@@ -100,7 +100,7 @@ function viewSuscripcion() {
         <h2>${en ? "Six months, <em>six ways to brew</em>" : "Seis meses, <em>seis formas de preparar</em>"}</h2>
         <p>${en ? "Every box brings a card with the month's recipe and a QR code to a short video. After the sixth, the route goes on with new lots and other methods."
                 : "Cada caja trae una tarjeta con la receta del mes y un código QR a un video corto. Después del sexto, la ruta sigue con lotes nuevos y otros métodos."}</p></div>
-      <ol class="ruta">${ruta.map(([a, b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join("")}</ol>
+      <ol class="ruta">${metodos.map(([a, b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join("")}</ol>
       <ul class="ruta-comunidad">${comunidad.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
     </section>
 `;

@@ -42,16 +42,16 @@ function portada(en) {
       <p class="g-kicker reveal"><em>${esc(CONFIG.marca)}</em> · Chinácota, Norte de Santander</p>
       <h1 id="portada-titulo">${pal(en ? "Your plug for" : "Tu plug de")} <em>${pal(en ? "single farm coffee." : "café de finca.", 3)}</em></h1>
       <p class="g-lede reveal" style="--i:3">${en
-        ? "We buy small lots in the mountains of Norte de Santander and roast them under our own name. Whole bean or ground, the way you brew it. Nandez Coffee Gang hears about every one first."
-        : "Compramos lotes pequeños en las montañas de Norte de Santander y los tostamos con nuestro nombre. En grano o molido, como lo prepares. Nandez Coffee Gang se entera primero."}</p>
+        ? "From the mountain to your cup, never through the pile. A few bags, two farms with a name of their own and a roast we sign ourselves. When it is gone, it is gone."
+        : "De la montaña a tu taza, sin pasar por el montón. Pocas bolsas, dos fincas con nombre propio y una tostión que firmamos nosotros. Cuando se acaba, se acaba."}</p>
       <div class="g-cta reveal" style="--i:4">
-        <button class="btn primary lg" data-act="go" data-to="cafes">${en ? "See the coffees" : "Ver los cafés"}${icono("flecha", "ico")}</button>
+        <button class="btn primary lg" data-act="go" data-to="cafes">${hayVenta() ? (en ? "Order my coffee" : "Pedir mi café") : (en ? "See the coffees" : "Ver los cafés")}${icono("flecha", "ico")}</button>
         <a class="g-link" href="${ruta("suscripcion")}" data-act="go" data-to="suscripcion">${en ? "The subscription" : "La suscripción"}</a>
       </div>
       <ul class="g-hechos reveal" style="--i:5">${hechos.map(([a, b]) => `<li><b>${a}</b><small>${b}</small></li>`).join("")}</ul>
     </div>
     <div class="g-hero-art reveal" style="--i:2" data-act="cafe" data-id="${p.id}" role="button" tabindex="0" aria-label="${esc(tx(p.nombre))}">
-      <p class="g-hero-tag">${enPreventa(p) ? esc(rotuloPreventa(en)) : (en ? "Available now" : "Disponible ahora")}<b>${esc(tx(p.nombre))}</b></p>
+      <p class="g-hero-tag">${enPreventa(p) ? esc(rotuloPreventa(en)) : enVenta(p) ? (en ? "On sale now" : "Ya a la venta") : t("agotado")}<b>${esc(tx(p.nombre))}</b></p>
       ${fotoProducto(p, { sizes: "(min-width:900px) 480px, 80vw", clase: "g-hero-foto", prioridad: true })}
       <svg class="g-sello" viewBox="0 0 200 200" aria-hidden="true"><defs><path id="g-arco" d="M100,100 m-74,0 a74,74 0 1,1 148,0 a74,74 0 1,1 -148,0"/></defs>
         <circle cx="100" cy="100" r="92"/><circle cx="100" cy="100" r="4" style="fill:currentColor"/><text><textPath href="#g-arco">${sello}</textPath></text></svg>
