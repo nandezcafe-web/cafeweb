@@ -13,17 +13,18 @@ const pal = (txt, desde = 0) => txt.split(" ").map((p, i) => `<span class="pal" 
 
 function viewInicio() {
   const en = UI.lang === "en";
-  /* Los títulos afirman, no describen: "Sabes de dónde viene" es una función
-     de producto; "Cada bolsa tiene remitente" es una frase de la marca. */
+  /* Los títulos hablan como el parche, no como una ficha. El puntaje sale del
+     producto: si una cata nueva lo cambia, aquí no se queda el viejo. */
+  const sca = S.productos[0].puntaje;
   const principios = en
-    ? [["Every bag has a sender.", "It does not come from “Colombia”. It comes from a farm with a name, and the blend carries both: Castillo from El Roble in Ragonvalia and Cenicafé 1 from El Paraíso in Chinácota."],
-       ["What we do not know, we say.", "Altitude, variety, process and score come with who checked them and when. What is missing says “to be confirmed” until we confirm it. Making it up would be easier; that is why we don't."],
-       ["Three coffees, not thirty.", "A lot goes on the shelf only if we cup it and it convinces us. We would rather sell out than fill your shelf with filler."],
-       ["Whole bean or ground.", "Coffee starts fading minutes after it is ground, so the Castillo and the Cenicafé 1 go whole bean if you have a grinder, and ground if you don't. The blend always comes ground."]]
-    : [["Cada bolsa tiene remitente.", "No viene de “Colombia”. Viene de una finca con nombre, y el blend trae las dos: Castillo de El Roble, en Ragonvalia, y Cenicafé 1 de El Paraíso, en Chinácota."],
-       ["Lo que no sabemos, lo decimos.", "La altura, la variedad, el proceso y el puntaje van con quién los comprobó y cuándo. Lo que falta dice “por confirmar” hasta que lo confirmemos. Inventarlo sería más fácil; por eso no lo hacemos."],
-       ["Tres cafés, no treinta.", "Un lote entra solo si lo catamos y nos convence. Preferimos que se agote a llenarte la estantería de relleno."],
-       ["En grano o molido.", "El café empieza a perderse a los minutos de molerlo: por eso el Castillo y el Cenicafé 1 van en grano si tienes molino, y molidos si no. El blend viene siempre molido."]];
+    ? [["You know where it comes from.", "Castillo from El Roble, in Ragonvalia. Cenicafé 1 from El Paraíso, in Chinácota. The blend brings the two together."],
+       ["No tall tales here.", `${sca} SCA points, the altitude and the process, with the date and who checked them. What we do not know, we tell you.`],
+       ["Three coffees, not thirty.", "If we would not drink it with our own crew, it does not go out. And when it is gone, it is gone."],
+       ["The ritual is yours.", "Castillo and Cenicafé 1 whole bean or ground, the way you brew them. The blend comes ground, ready to pour a round."]]
+    : [["Sabes de dónde sale.", "Castillo de El Roble, en Ragonvalia. Cenicafé 1 de El Paraíso, en Chinácota. El blend junta los dos."],
+       ["Aquí no se echa cuento.", `${sca} puntos SCA, la altura y el proceso, con la fecha y quién lo comprobó. Lo que no sabemos, te lo decimos.`],
+       ["Tres cafés, no treinta.", "Si no nos lo tomaríamos con el parche, no sale. Y cuando se acaba, se acaba."],
+       ["Tú pones el ritual.", "Castillo y Cenicafé 1 en grano o molidos, como los prepares. El blend llega molido, listo para servir la ronda."]];
   const cabeza = (num, kicker, titulo, texto, link) => `<div class="g-head g-io">
       <span class="g-num">${num}</span><p class="g-kicker">${kicker}</p>
       <h2>${titulo}</h2>${texto ? `<p>${texto}</p>` : ""}${link || ""}</div>`;
@@ -50,17 +51,17 @@ function viewInicio() {
   <section class="g-manifiesto" aria-labelledby="g-gang">
     <div class="g-manifiesto-in">
       <p class="g-kicker g-io"><span class="g-num">02</span> &nbsp; ${en ? "How we work" : "Cómo trabajamos"}</p>
-      <h2 id="g-gang" class="g-io">${en ? "Not “Colombian coffee”. <em>Somebody's coffee.</em>" : "No es “café colombiano”. <em>Es el café de alguien.</em>"}</h2>
+      <h2 id="g-gang" class="g-io">${en ? "Not for everyone. <em>For the crew.</em>" : "No es para todo el mundo. <em>Es para el parche.</em>"}</h2>
       <ol class="g-principios g-io" style="--i:1">${principios.map(([tt, d]) => `<li><b>${tt}</b><span>${d}</span></li>`).join("")}</ol>
     </div>
   </section>
 
   <section class="g-sub g-io" aria-labelledby="g-sus">
     <div>
-      <p class="g-kicker"><span class="g-num">03</span> &nbsp; ${t("nav_suscripcion")}</p>
-      <h2 id="g-sus">${en ? "If you like it, <em>we bring it every month.</em>" : "Si te gusta, <em>te lo llevamos cada mes.</em>"}</h2>
-      <p>${en ? "Coffee from the harvest, filters and a new recipe every month. The first box brings the kit to brew it, and the Nandez route teaches you a method a month."
-              : "Café de la cosecha, filtros y una receta nueva cada mes. La primera caja trae el kit para prepararlo, y la Ruta Nandez te enseña un método al mes."}</p>
+      <p class="g-kicker"><span class="g-num">03</span> &nbsp; ${t("nav_suscripcion")}${Object.values(CONFIG.pagos.suscripcion).some(Boolean) ? "" : (en ? " · opening soon" : " · abrimos pronto")}</p>
+      <h2 id="g-sus">${en ? "The crew meets <em>every month.</em>" : "El parche se arma <em>cada mes.</em>"}</h2>
+      <p>${en ? "Your coffee set aside, filters and a new recipe in every box. The first one brings the kit to brew it, and with the Nandez route you learn a method a month."
+              : "Tu café apartado, filtros y una receta nueva en cada caja. La primera trae el kit para prepararlo, y con la Ruta Nandez aprendes un método al mes."}</p>
       <button class="btn claro lg" data-act="go" data-to="suscripcion">${en ? "See the plans" : "Ver los planes"}${icono("flecha", "ico")}</button>
     </div>
     <ul class="g-planes">${PLANES.map((p) => `<li class="${p.destacado ? "hot" : ""}"><b>${esc(tx(p.nombre))}</b><span>${esc(tx(p.para))}</span><strong>${cop(p.mes)}<small>/${en ? "month" : "mes"}</small></strong></li>`).join("")}</ul>

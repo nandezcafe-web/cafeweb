@@ -614,12 +614,12 @@ const KITS = {
    mantuvieron como estaban. */
 const PLANES = [
   { id: "semilla", nombre: { es: "Semilla", en: "Seed" }, kit: "esencial",
-    para: { es: "Una bolsa al mes, y aprender a prepararla", en: "A bag a month, and how to brew it" },
+    para: { es: "Tu entrada al parche: una bolsa al mes", en: "Your way into the crew: a bag a month" },
     mes: 48000, inscripcion: 145000, seisKit: 334000, seisSinKit: 266000, molienda: "media-fina", gramos: 250,
     cada: { es: ["250 g de la finca del mes", "20 filtros", "Molida como la pidas", "La receta del mes, en video"],
             en: ["250 g from the farm of the month", "20 filters", "Ground however you ask", "The month's recipe, on video"] } },
   { id: "cosecha", nombre: { es: "Cosecha", en: "Harvest" }, kit: "completo", destacado: true,
-    para: { es: "Dos fincas al mes, lado a lado", en: "Two farms a month, side by side" },
+    para: { es: "Dos fincas al mes, para comparar y presumir", en: "Two farms a month, to compare and show off" },
     mes: 84000, inscripcion: 298000, seisKit: 578000, seisSinKit: 468000, molienda: "media-fina", gramos: 500,
     cada: { es: ["2 × 250 g de dos fincas distintas", "40 filtros", "Molida como la pidas", "La receta del mes, en video", "Los lotes nuevos, antes que nadie"],
             en: ["2 × 250 g from two different farms", "40 filters", "Ground however you ask", "The month's recipe, on video", "New lots before anyone else"] } },
@@ -628,7 +628,7 @@ const PLANES = [
      Va en kilos, así que no lleva kit de bienvenida ni seis envíos por
      adelantado: `plano` dice que se cobra mes a mes y ya. */
   { id: "barista", nombre: { es: "Barista", en: "Barista" }, plano: true,
-    para: { es: "Para tu barra, no para tu casa", en: "For your bar, not your kitchen" },
+    para: { es: "Para barras que no sirven cualquier café", en: "For bars that do not pour just any coffee" },
     mes: 240000, molienda: "grano", gramos: 2000,
     cada: { es: ["2 kg en grano cada mes", "Tostión a tu perfil", "Material para tu carta", "¿Más de 2 kg? Te cotizamos"],
             en: ["2 kg whole bean every month", "Roast to your profile", "Menu material", "More than 2 kg? Ask for a quote"] } },
@@ -903,27 +903,26 @@ function meta(view, id) {
   return M[view] || M.inicio;
 }
 
-/* Preguntas que la gente escribe en el buscador y que responden los asistentes de IA */
+/* Preguntas que la gente escribe en el buscador y que responden los asistentes de IA.
+   En la portada van solo las tres que frenan una compra (`inicio: true`): envío, pago
+   y qué pasa si algo sale mal. Las demás siguen en llms.txt, para los asistentes. */
 /* Las preguntas que se muestran hoy: la de la subasta sobra mientras la
    subasta esté apagada, y una respuesta a algo que no existe hace daño en
    vez de ayudar. Lo que se pinta y lo que se le declara a Google salen de
    aquí, para que nunca se separen. */
-const faqVisibles = () => FAQ().filter((f) => !f.soloSi || visible(f.soloSi));
+const faqVisibles = () => FAQ().filter((f) => f.inicio && (!f.soloSi || visible(f.soloSi)));
 
 /* Es una función y no una lista fija porque hay respuestas que llevan el precio
    del envío y la fecha de entrega: evaluadas una sola vez al cargar quedarían
    en el idioma de ese momento, y la mitad de ellas saldrían mal en inglés. */
 const FAQ = () => [
-  { q: { es: "¿Cuándo me llega el pedido?", en: "When does my order arrive?" },
-    a: { es: `${preventaAbierta() ? `Los cafés están en preventa: pagas hoy y despachamos el ${fmtFecha(entregaPreventa())}, en el orden en que llegaron las reservas. ` : ""}Sale de Cúcuta por ${CONFIG.envio.transportadora} y llega en ${CONFIG.envio.dias.es}; a zonas rurales puede tardar unos días más. Te mandamos la guía al correo para que lo sigas.`,
-         en: `${preventaAbierta() ? `The coffees are on pre-order: you pay today and we ship on ${fmtFecha(entregaPreventa())}, in the order reservations arrived. ` : ""}It ships from Cúcuta with ${CONFIG.envio.transportadora} and arrives in ${CONFIG.envio.dias.en}; rural areas can take a few days more. We email you the tracking number.` } },
-  { q: { es: "¿Cuánto cuesta el envío y a dónde llega?", en: "What does shipping cost and where do you ship?" },
-    a: { es: `${cop(CONFIG.envio.costo)} a cualquier ciudad de Colombia, y gratis en pedidos desde ${cop(CONFIG.envio.gratisDesde)} —que son tres bolsas—. Lo ves en el carrito antes de darnos ningún dato.`,
-         en: `${cop(CONFIG.envio.costo)} anywhere in Colombia, and free on orders from ${cop(CONFIG.envio.gratisDesde)} —that is three bags—. You see it in the cart before giving us any data.` } },
-  { q: { es: "¿Cómo puedo pagar?", en: "How can I pay?" },
+  { inicio: true, q: { es: "¿Cuánto cuesta el envío y cuándo me llega?", en: "What does shipping cost and when does it arrive?" },
+    a: { es: `${preventaAbierta() ? `Los cafés están en preventa: pagas hoy y despachamos el ${fmtFecha(entregaPreventa())}, en el orden en que llegaron las reservas. ` : ""}${cop(CONFIG.envio.costo)} a cualquier ciudad de Colombia, y gratis desde ${cop(CONFIG.envio.gratisDesde)} —que son tres bolsas—. Sale de Cúcuta por ${CONFIG.envio.transportadora} y llega en ${CONFIG.envio.dias.es}; a zonas rurales puede tardar unos días más. Te mandamos la guía al correo para que lo sigas.`,
+         en: `${preventaAbierta() ? `The coffees are on pre-order: you pay today and we ship on ${fmtFecha(entregaPreventa())}, in the order reservations arrived. ` : ""}${cop(CONFIG.envio.costo)} anywhere in Colombia, and free from ${cop(CONFIG.envio.gratisDesde)} —that is three bags—. It ships from Cúcuta with ${CONFIG.envio.transportadora} and arrives in ${CONFIG.envio.dias.en}; rural areas can take a few days more. We email you the tracking number.` } },
+  { inicio: true, q: { es: "¿Cómo puedo pagar?", en: "How can I pay?" },
     a: { es: "Con tarjeta, PSE o Nequi, por la pasarela de pagos: la tarjeta no pasa por nuestros servidores. Todavía no hacemos pago contraentrega.",
          en: "By card, PSE or Nequi, through the payment gateway: your card never passes through our servers. We do not do cash on delivery yet." } },
-  { q: { es: "¿Y si el café no me gusta o llega mal?", en: "What if I do not like the coffee, or it arrives damaged?" },
+  { inicio: true, q: { es: "¿Y si el café no me gusta o llega mal?", en: "What if I do not like the coffee, or it arrives damaged?" },
     a: { es: `Si la bolsa llega rota, mojada o no es lo que pediste, escríbenos a ${CONFIG.correo} dentro de los 5 días siguientes con una foto y tu número de pedido: te la volvemos a enviar o te devolvemos el dinero, por nuestra cuenta. El café es un alimento, así que una vez abierto no lo podemos recibir de vuelta; si te arrepientes antes de que lo despachemos, cancelamos y te devolvemos todo.`,
          en: `If the bag arrives broken, wet or is not what you ordered, write to ${CONFIG.correo} within 5 days with a photo and your order number: we send it again or refund you, at our cost. Coffee is food, so once opened we cannot take it back; if you change your mind before we ship, we cancel and refund you in full.` } },
   { q: { es: "¿Qué es el café de origen y en qué se diferencia del café común?", en: "What is single origin coffee and how is it different?" },
