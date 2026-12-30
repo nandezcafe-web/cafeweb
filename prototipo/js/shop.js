@@ -274,12 +274,15 @@ function tresCuenta() {
 /* Solo si de verdad alcanza el envío gratis: si un día el precio o el umbral
    cambian y deja de alcanzar, el bloque no sale en vez de prometer de más. */
 function losTresHTML(en) {
-  const { ps, suma, gratis, ahorro } = tresCuenta();
+  const { ps, suma, gratis } = tresCuenta();
   if (ps.length < 2 || !gratis) return "";
+  /* Los nombres y el total salen del catálogo: si uno se agota, el texto no lo ofrece. */
+  const nombres = ps.map((p) => esc(tx(p.nombre)));
+  const lista = nombres.slice(0, -1).join(", ") + (en ? " and " : " y ") + nombres[nombres.length - 1];
+  const cuantos = en ? (ps.length === 3 ? "Three" : ps.length) : (ps.length === 3 ? "Tres" : ps.length);
   return `<aside class="g-tres reveal">
-    <p class="g-tres-tit">${en ? `Take all ${ps.length}` : `Llévate los ${ps.length === 3 ? "tres" : ps.length}`}</p>
-    <p class="g-tres-dice">${en ? `One bag of each, ${cop(suma)}, and shipping stops costing: that is ${cop(ahorro)} you keep.`
-      : `Una bolsa de cada uno, ${cop(suma)}, y el envío deja de cobrarse: son ${cop(ahorro)} que no pagas.`}</p>
+    <p class="g-tres-tit">${en ? `${cuantos} coffees, one delivery, and it is on us` : `${cuantos} cafés, un solo envío y va por nuestra cuenta`}</p>
+    <p class="g-tres-dice">${en ? `${lista} for ${cop(suma)}.` : `${lista} por ${cop(suma)}.`}</p>
     <button class="btn primary" data-act="los-tres">${en ? "Add the three" : "Agregar los tres"}</button>
   </aside>`;
 }

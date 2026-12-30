@@ -33,6 +33,8 @@ function viewInicio() {
   ${portada(en)}
   ${cinta(en)}
 
+  ${losTresHTML(en)}
+
   <section class="g-sec" id="cafes" aria-labelledby="g-cafes">
     ${cabeza("01", en ? "This harvest" : "Esta cosecha",
       `<span id="g-cafes">${en ? "Three coffees. <em>Two farms and a blend.</em>" : "Tres cafés. <em>Dos fincas y un blend.</em>"}</span>`,
